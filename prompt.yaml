@@ -1,0 +1,26 @@
+# Prompt sent to the Espresso API by scripts/generate_image.sh.
+# Use a block scalar (|) so long, multi-line prompts work.
+prompt: |
+  Daniel is a 47-year-old male character with obesity, a broad body frame, a prominent rounded abdomen, a round face with full cheeks, short dark brown wavy hair, brown eyes, thick eyebrows, and a clean-shaven face. He has a warm, approachable expression and a gentle, caring personality.
+
+  He wears a dark teal short-sleeved polo shirt, beige trousers, and dark casual shoes. His body proportions are realistic and respectful.
+
+  In this scene, Daniel is seated in a primary care consultation room during a routine diabetes follow-up appointment. He is sitting slightly forward in his chair, looking thoughtful, mildly concerned, and somewhat reflective as he listens to his physician explain his blood test results. His facial expression should suggest that he is beginning to understand the seriousness of his condition, but he is not panicked. He still feels human, relatable, and emotionally grounded.
+
+  A female physician sits across from him in a calm, modern consultation setting. She wears a white medical coat over professional clothing and has a compassionate, attentive demeanor. She is holding or pointing to a tablet screen that displays a simple medical chart or graph representing elevated HbA1c or worsening glucose trends. Her posture is open and supportive, emphasizing partnership rather than judgment.
+
+  The consultation room should feel realistic, clean, and modern, with soft natural or neutral clinical lighting. The background may include subtle medical details such as a desk, two chairs, a tablet, a stethoscope, a potted plant, a computer monitor, or neatly arranged office materials, but the composition should remain uncluttered and focused on the emotional exchange between doctor and patient.
+
+  The composition should clearly communicate that this is a pivotal educational moment: the physician is helping Daniel understand the invisible progression of diabetes and the possible consequences if he does not improve adherence and lifestyle habits. The visual tone should balance clinical seriousness with empathy and hope.
+
+  Render the scene in a cinematic, semi-realistic vector illustration style, with clean vector shapes, soft gradients, expressive facial features, natural skin tones, and subtle shading. Use warm but professional color tones, with enough emotional depth to feel like a story moment rather than a generic medical stock illustration.
+
+  Maintain strict consistency in Daniel’s facial structure, hairstyle, body proportions, clothing, and color palette across all scenes. His expression, posture, age, clothing, and environment may evolve according to the narrative, while his core identity remains recognizable.
+
+  The character should convey humanity, warmth, and relatability rather than stereotypes associated with obesity or chronic disease.
+
+  Scene-specific storytelling cues:
+  - Daniel is realizing that “feeling fine” does not mean he is safe.
+  - The physician is explaining risk, not scolding him.
+  - The atmosphere should feel reflective, emotionally grounded, and slightly serious.
+  - This moment should visually function as the turning point before the future scenarios begin.

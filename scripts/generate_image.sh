@@ -2,7 +2,15 @@
 # Generate an image (SVG) from the F13 Espresso API.
 #
 # Usage:
-#   ./scripts/generate_image.sh "a red bicycle"
+#   ./scripts/generate_image.sh                 # reads prompt.yaml in the repo root
+#   ./scripts/generate_image.sh path/to/x.yaml  # reads another prompt file
+#
+# The prompt file needs a top-level `prompt` key, e.g.
+#   prompt: |
+#     a red bicycle
+#
+# Output is saved as output/<timestamp>.svg, with the prompt file copied next
+# to it as output/<timestamp>.yaml so you can tell which prompt made which image.
 #
 # Requires .env in the repo root with ESPRESSO_API_KEY set (see .env.example).
 
@@ -11,7 +19,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-for cmd in curl jq; do
+for cmd in curl jq uv; do
   if ! command -v "$cmd" >/dev/null 2>&1; then
     echo "Error: '$cmd' is required but not installed." >&2
     exit 1
@@ -32,22 +40,42 @@ if [ -z "${ESPRESSO_API_KEY:-}" ]; then
   exit 1
 fi
 
-if [ $# -ne 1 ]; then
-  echo "Usage: $0 \"<prompt>\"" >&2
+if [ $# -gt 1 ]; then
+  echo "Usage: $0 [prompt.yaml]" >&2
   exit 1
 fi
 
-PROMPT="$1"
+PROMPT_FILE="${1:-$REPO_ROOT/prompt.yaml}"
+if [ ! -f "$PROMPT_FILE" ]; then
+  echo "Error: prompt file not found: $PROMPT_FILE" >&2
+  exit 1
+fi
+
+PROMPT="$(uv run --project "$REPO_ROOT" --quiet python - "$PROMPT_FILE" <<'PY'
+import sys
+try:
+    import yaml
+except ImportError:
+    sys.exit("Error: PyYAML is missing. Run 'uv sync' in the repo root.")
+try:
+    with open(sys.argv[1]) as f:
+        data = yaml.safe_load(f)
+except yaml.YAMLError as e:
+    sys.exit(f"Error: {sys.argv[1]} is not valid YAML. Indent every prompt line under 'prompt: |'.\n{e}")
+prompt = data.get("prompt") if isinstance(data, dict) else None
+if not isinstance(prompt, str) or not prompt.strip():
+    sys.exit(f"Error: {sys.argv[1]} has no non-empty 'prompt' key.")
+print(prompt.strip())
+PY
+)"
 
 OUTPUT_DIR="$REPO_ROOT/output"
 mkdir -p "$OUTPUT_DIR"
 
-SLUG="$(echo "$PROMPT" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | sed 's/^-*//;s/-*$//')"
-SLUG="${SLUG:-image}"
 TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
-OUTPUT_FILE="$OUTPUT_DIR/${TIMESTAMP}-${SLUG}.svg"
+OUTPUT_FILE="$OUTPUT_DIR/${TIMESTAMP}.svg"
 
-echo "Requesting: $PROMPT" >&2
+echo "Requesting prompt from: $PROMPT_FILE" >&2
 
 BODY="$(jq -n --arg model "espresso" --arg content "$PROMPT" \
   '{model: $model, messages: [{role: "user", content: $content}]}')"
@@ -65,5 +93,6 @@ if [ -n "$ERROR_MESSAGE" ]; then
 fi
 
 echo "$RESPONSE" | jq -r '.choices[0].message.content' > "$OUTPUT_FILE"
+cp "$PROMPT_FILE" "$OUTPUT_DIR/${TIMESTAMP}.yaml"
 
 echo "Saved: $OUTPUT_FILE"

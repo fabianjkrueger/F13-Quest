@@ -12,10 +12,13 @@ As the app takes shape, app code will move into its own directories; `scripts/` 
 
 ### 1. uv env
 
+Install uv if you don't have it (`brew install uv`), then:
+
 ```sh
 uv sync
-source .venv/bin/activate
 ```
+
+This creates `.venv/` with the Python dependencies (PyYAML). The script runs Python through `uv run`, so you don't need to activate the env.
 
 ### 2. .env
 
@@ -27,8 +30,18 @@ Fill in `ESPRESSO_API_KEY`.
 
 ### 3. Get an image
 
-```sh
-./scripts/generate_image.sh "a red bicycle"
+Put your prompt in `prompt.yaml`:
+
+```yaml
+prompt: |
+  a red bicycle
 ```
 
-Saves an SVG to `output/`. Requires `curl` and `jq`.
+Then run:
+
+```sh
+./scripts/generate_image.sh            # uses prompt.yaml
+./scripts/generate_image.sh other.yaml # or another prompt file
+```
+
+Saves `output/<timestamp>.svg`, plus a copy of the prompt file as `output/<timestamp>.yaml`. Requires `curl`, `jq`, and `uv`.

@@ -1,0 +1,14 @@
+# Environment variables
+.env
+
+# Generated images
+output/*
+!output/.gitkeep
+
+# Python / uv
+.venv/
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store

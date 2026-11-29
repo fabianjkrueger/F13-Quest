@@ -341,7 +341,10 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>,
   const ideaButton = (word: string, parent: HTMLElement) => {
     const b = document.createElement("button");
     b.type = "button";
-    b.textContent = word;
+    // Optional short button name for a long prompt (presets.json "labels").
+    const label = (presets.labels as Record<string, string> | undefined)?.[word];
+    b.textContent = label ?? word;
+    if (label) b.title = word;
     // Cached prompts are stored lower-case.
     b.dataset.word = word.toLowerCase();
     b.addEventListener("click", () => {

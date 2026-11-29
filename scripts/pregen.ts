@@ -13,8 +13,14 @@ const presets = JSON.parse(await readFile(path.join(GAME_ROOT, "config", "preset
   string,
   string[] | Record<string, string[]>
 >;
-// Lists of words; "theme" maps each theme to its own list.
-const words = [...new Set(Object.values(presets).flatMap((v) => (Array.isArray(v) ? v : Object.values(v).flat())))];
+// Lists of words; "theme" maps each theme to its own list; "labels" only holds button names.
+const words = [
+  ...new Set(
+    Object.entries(presets)
+      .filter(([key]) => key !== "labels")
+      .flatMap(([, v]) => (Array.isArray(v) ? v : Object.values(v).flat())),
+  ),
+];
 console.log(`Pregenerating ${words.length} sprites (requests are rate-limited)...`);
 
 let failed = 0;

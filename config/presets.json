@@ -52,7 +52,8 @@
     "salamander",
     "scary clown",
     "Osterhase",
-    "Santa Claus"
+    "Santa Claus",
+    "flowchart of how a pull request gets merged"
   ],
   "heart": [
     "red heart",
@@ -83,5 +84,8 @@
       "UFO",
       "astronaut"
     ]
+  },
+  "labels": {
+    "flowchart of how a pull request gets merged": "flow chart"
   }
 }

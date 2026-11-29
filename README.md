@@ -121,7 +121,7 @@ docs/     F13 Espresso API reference, original build plan
 | Security | **Aikido Zen** (`@aikidosec/firewall`) runtime firewall, strict CSP, rate limits |
 | Client | TypeScript, Vite, DOM and CSS transforms (no game engine), Web Audio API, bundled pixel fonts |
 | Server | Node.js, Express 5, a disk cache for sprites and voice lines |
-| Tooling | Vitest (38 unit tests), tsx, concurrently, dotenv |
+| Tooling | Vitest (40 unit tests), tsx, concurrently, dotenv |
 
 **Technical documentation for evaluation:** [docs/TECHNICAL.md](docs/TECHNICAL.md). It covers the architecture, game model, both agents (including the exact Gemini request and the latency compensation), the sprite and voice pipelines, the full server API, security, configuration, testing and known limitations. The F13 Espresso API reference is in [docs/f13-espresso-api.pdf](docs/f13-espresso-api.pdf).
 
@@ -144,7 +144,7 @@ Built for the F13 challenge at the Big Berlin Hack: the most creative use of the
 - at every lost heart ("Tis but a scratch!", "Avenge me!")
 - on demand, with the **Say something!** button
 
-There are well over a hundred line variants, in `src/lines.ts`.
+There are well over a hundred line variants, in `src/lines.ts`. A line doesn't come back until at least 10 other lines have been spoken.
 
 - **API:** REST `POST /api/speech/tts`, WAV output, voice **Jasper** (`A255XGZGUmCRQF3X`, en-GB), called by the server route `/api/voice` so the key stays on the server.
 - **Caching:** each spoken line is stored on disk, so repeated lines cost no extra credits.

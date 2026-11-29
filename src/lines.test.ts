@@ -54,3 +54,15 @@ describe("heartLostLine", () => {
     }
   });
 });
+
+describe("cooldown", () => {
+  it("does not repeat a wave line within 10 lines", () => {
+    const said: string[] = [];
+    for (let i = 0; i < 200; i++) said.push(milestoneLine(Array(5).fill("ghost")).replace(/ (Who's next\?|Keep them coming!|Unstoppable!|For glory!|Too easy!|Is that all\?|Ha!|What's next\?)$/, ""));
+    for (let i = 0; i < said.length; i++) expect(said.slice(Math.max(0, i - 10), i)).not.toContain(said[i]);
+  });
+  it("does not repeat a greeting within 10 lines", () => {
+    const said = Array.from({ length: 60 }, () => levelLine(1, null));
+    for (let i = 0; i < said.length; i++) expect(said.slice(Math.max(0, i - 10), i)).not.toContain(said[i]);
+  });
+});

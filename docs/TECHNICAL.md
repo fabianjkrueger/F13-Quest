@@ -115,7 +115,7 @@ The main cause of the gap is reaction delay: an answer arrives 60 to 180 px of m
 ## 5. Voice (Gradium)
 
 - **When:** at a run start, a level start (with a verdict on the previous level), every 10th monster slain (naming the most common monster of those ten), every lost heart (a farewell on the last one), and on the **Say something!** button. Milestone and lost-heart lines wait for a playing line instead of being skipped.
-- **Line texts:** come from `src/lines.ts` (unit-tested). Long monster names are shortened: preset label, no articles, cut at a comma, "X of Y" becomes Y, at most two words.
+- **Line texts:** come from `src/lines.ts` (unit-tested). Long monster names are shortened: preset label, no articles, cut at a comma, "X of Y" becomes Y, at most two words. Every choice (whole sentence, opener, verdict, closer) is blocked for the next 10 lines; pools too small for that fall back to their least recently used option.
 - **Request:** `POST /api/voice { text }`. The server calls `POST https://api.gradium.ai/api/speech/tts` with header `x-api-key`, body `{ text, voice_id: "A255XGZGUmCRQF3X" (Jasper, en-GB), output_format: "wav", only_audio: true }`, and caches the WAV in `cache/voice/`.
 - **Autoplay:** browsers block audio before the first click or key press. A blocked line is replayed on the first gesture if it is at most 20 s old. Captions appear only when audio actually plays.
 
@@ -152,7 +152,7 @@ The main cause of the gap is reaction delay: an answer arrives 60 to 180 px of m
 
 ## 9. Testing
 
-- **Unit tests:** `npm test` (Vitest), 38 tests covering the SVG normalizer, the rule-based agent and jump windows, input validation, and spoken-line generation.
+- **Unit tests:** `npm test` (Vitest), 40 tests covering the SVG normalizer, the rule-based agent and jump windows, input validation, and spoken-line generation.
 - **End-to-end:** behaviour was checked in Chrome with scripted runs. These covered agent survival, Gemini call rates and fallbacks, spawn ratios, CSP violations in the production build, autoplay handling and visual screenshots. The scripts are not part of the repository.
 - **Smoke test:** `npm run smoke` generates a set of prompts with several templates and writes `out/contact-sheet.html`. It was used to choose the prompt template.
 

@@ -2,7 +2,36 @@
 import presets from "../config/presets.json";
 import type { LevelStats } from "./game";
 
-const pick = <T>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)]!;
+/**
+ * Variety: every choice is remembered by pool and position. A choice used in one of the last
+ * COOLDOWN_LINES lines is avoided; if a pool has nothing fresh left, its least recently used
+ * option is taken.
+ */
+const COOLDOWN_LINES = 10;
+const history: string[][] = []; // keys used per spoken line, newest last
+let current: string[] = [];
+const lastUsed = new Map<string, number>();
+let tick = 0;
+
+/** Starts a new line: the keys picked from now on belong to it. */
+function startLine() {
+  current = [];
+  history.push(current);
+  while (history.length > COOLDOWN_LINES + 1) history.shift();
+}
+
+function pick<T>(pool: string, items: readonly T[]): T {
+  const blocked = new Set(history.slice(0, -1).flat());
+  const keys = items.map((_, i) => `${pool}:${i}`);
+  const fresh = keys.map((k, i) => [k, i] as const).filter(([k]) => !blocked.has(k) && !current.includes(k));
+  let index: number;
+  if (fresh.length) index = fresh[Math.floor(Math.random() * fresh.length)]![1];
+  else index = keys.reduce((best, k, i) => ((lastUsed.get(k) ?? -1) < (lastUsed.get(keys[best]!) ?? -1) ? i : best), 0);
+  const key = keys[index]!;
+  current.push(key);
+  lastUsed.set(key, ++tick);
+  return items[index]!;
+}
 
 /** Run starts. */
 const GREETINGS = [
@@ -61,29 +90,31 @@ const LEVEL_CLOSERS = [
 
 /** The line for a level start; `previous` is null at the start of a run. */
 export function levelLine(level: number, previous: LevelStats | null): string {
-  if (!previous) return pick(GREETINGS);
+  startLine();
+  if (!previous) return pick("greeting", GREETINGS);
   const { slain, treasure, hits } = previous;
-  const verdict = pick(
+  const [name, pool] =
     hits === 0 && slain > 0
-      ? FLAWLESS
+      ? (["flawless", FLAWLESS] as const)
       : hits === 0
-        ? UNTOUCHED
+        ? (["untouched", UNTOUCHED] as const)
         : hits >= 2
-          ? HURT
+          ? (["hurt", HURT] as const)
           : slain >= 3
-            ? BUSY
+            ? (["busy", BUSY] as const)
             : treasure >= 5
-              ? RICH
-              : STEADY,
-  );
-  const opener = pick([`Level ${level}!`, `On to level ${level}!`, `Level ${level}, here I come!`, `Welcome to level ${level}.`]);
-  return `${opener} ${verdict} ${pick(LEVEL_CLOSERS)}`;
+              ? (["rich", RICH] as const)
+              : (["steady", STEADY] as const);
+  const verdict = pick(`verdict-${name}`, pool);
+  const opener = pick("level-opener", [`Level ${level}!`, `On to level ${level}!`, `Level ${level}, here I come!`, `Welcome to level ${level}.`]);
+  return `${opener} ${verdict} ${pick("level-closer", LEVEL_CLOSERS)}`;
 }
 
 /** When the knight loses a heart; `heartsLeft` 0 means the run is over. */
 export function heartLostLine(heartsLeft: number): string {
+  startLine();
   if (heartsLeft <= 0) {
-    return pick([
+    return pick("heart-gameover", [
       "I'll be back!",
       "Tell my horse I loved him.",
       "Not like this!",
@@ -95,7 +126,7 @@ export function heartLostLine(heartsLeft: number): string {
     ]);
   }
   if (heartsLeft === 1) {
-    return pick([
+    return pick("heart-last", [
       "Last heart! Careful now!",
       "One heart left. No more mistakes!",
       "I'm hanging by a thread!",
@@ -104,7 +135,7 @@ export function heartLostLine(heartsLeft: number): string {
       "Okay, now I'm worried.",
     ]);
   }
-  return pick([
+  return pick("heart-hit", [
     "Ouch!",
     "Ouch! Just a flesh wound.",
     "Hey, that hurt!",
@@ -139,7 +170,8 @@ export function quip(s: { level: number; score: number; hearts: number; slain: n
     `Level ${s.level}, and I'm just warming up.`,
     `Score ${s.score}. Not bad, right?`,
   ];
-  return pick(options);
+  startLine();
+  return pick("quip", options);
 }
 
 /**
@@ -174,6 +206,7 @@ export function plural(name: string): string {
  * (each group of ten is judged on its own). No numbers are said.
  */
 export function milestoneLine(names: string[]): string {
+  startLine();
   const counts = new Map<string, number>();
   for (const n of names) counts.set(n, (counts.get(n) ?? 0) + 1);
   // Most frequent; on a tie the most recently slain wins.
@@ -183,11 +216,11 @@ export function milestoneLine(names: string[]): string {
   // Sometimes a short closer follows, sometimes the line stands alone.
   const closer =
     Math.random() < 0.4
-      ? ` ${pick(["Who's next?", "Keep them coming!", "Unstoppable!", "For glory!", "Too easy!", "Is that all?", "Ha!", "What's next?"])}`
+      ? ` ${pick("wave-closer", ["Who's next?", "Keep them coming!", "Unstoppable!", "For glory!", "Too easy!", "Is that all?", "Ha!", "What's next?"])}`
       : "";
   if (best < 2) {
     return (
-      pick([
+      pick("wave-mixed", [
         "What a brawl!",
         "That was a fine scuffle!",
         "Who wants more?",
@@ -202,7 +235,7 @@ export function milestoneLine(names: string[]): string {
   const them = plural(shortName(top));
   const Them = them[0]!.toUpperCase() + them.slice(1);
   return (
-    pick([
+    pick("wave", [
       `Take that, ${them}!`,
       `Who keeps sending all these ${them}?`,
       `Run, ${them}, run!`,

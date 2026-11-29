@@ -4,23 +4,80 @@ import type { LevelStats } from "./game";
 
 const pick = <T>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)]!;
 
+/** Run starts. */
+const GREETINGS = [
+  "Hey, let's go!",
+  "Here we go, brave knight!",
+  "Onward! Let's go!",
+  "To adventure!",
+  "Sword sharp, helmet on. Let's go!",
+  "Another day, another quest!",
+  "Who dares stand in my way?",
+  "The road is long. Let's ride!",
+  "Monsters, beware!",
+  "By my sword, let's do this!",
+  "Ready when you are!",
+  "Glory awaits!",
+];
+
+/** Level-start verdicts on the previous level, by how it went. */
+const FLAWLESS = [
+  "Flawless, not a scratch!",
+  "A clean sweep!",
+  "Not a scratch on me!",
+  "Untouchable!",
+  "Smooth as silk!",
+  "They never laid a finger on me!",
+];
+const UNTOUCHED = ["Not a scratch!", "Quiet, but clean.", "Easy going so far.", "Not even a bruise."];
+const HURT = [
+  "Ouch, that hurt. Careful now.",
+  "Bruised, but still standing.",
+  "That one stung.",
+  "My armour has seen better days.",
+  "I'll need a healer soon.",
+  "Note to self: dodge more.",
+];
+const BUSY = [
+  "The monsters are piling up.",
+  "Nice work out there.",
+  "My blade is warming up.",
+  "A busy level, that was!",
+  "They just keep coming!",
+  "Quite the crowd back there.",
+];
+const RICH = ["Nice loot!", "My pockets are getting heavy!", "Shiny things everywhere!", "A treasure hunter's dream!"];
+const STEADY = ["Still standing.", "So far, so good.", "Nothing I can't handle.", "Steady as a castle wall."];
+const LEVEL_CLOSERS = [
+  "Let's go!",
+  "Keep it up!",
+  "Onward!",
+  "Faster now!",
+  "Bring on the next one!",
+  "No rest for the brave!",
+  "Higher and higher!",
+  "Up we go!",
+];
+
 /** The line for a level start; `previous` is null at the start of a run. */
 export function levelLine(level: number, previous: LevelStats | null): string {
-  if (!previous) return pick(["Hey, let's go!", "Here we go, brave knight!", "Onward! Let's go!"]);
+  if (!previous) return pick(GREETINGS);
   const { slain, treasure, hits } = previous;
-  const verdict =
+  const verdict = pick(
     hits === 0 && slain > 0
-      ? pick(["Flawless, not a scratch!", "A clean sweep!", "Not a scratch on me!"])
+      ? FLAWLESS
       : hits === 0
-        ? "Not a scratch!"
+        ? UNTOUCHED
         : hits >= 2
-          ? pick(["Ouch, that hurt. Careful now.", "Bruised, but still standing.", "That one stung."])
+          ? HURT
           : slain >= 3
-            ? pick(["The monsters are piling up.", "Nice work out there.", "My blade is warming up."])
+            ? BUSY
             : treasure >= 5
-              ? pick(["Nice loot!", "My pockets are getting heavy!"])
-              : "Still standing.";
-  return `Level ${level}! ${verdict} ${pick(["Let's go!", "Keep it up!", "Onward!"])}`;
+              ? RICH
+              : STEADY,
+  );
+  const opener = pick([`Level ${level}!`, `On to level ${level}!`, `Level ${level}, here I come!`, `Welcome to level ${level}.`]);
+  return `${opener} ${verdict} ${pick(LEVEL_CLOSERS)}`;
 }
 
 /** A short comment on the current run, for the "Say something!" button. */
@@ -29,9 +86,20 @@ export function quip(s: { level: number; score: number; hearts: number; slain: n
     "For glory!",
     "Bring it on!",
     "Is that all you've got?",
-    s.hearts === 1 ? "One heart left. Stay sharp!" : `${s.hearts} hearts and still standing!`,
+    "I could do this all day.",
+    "Has anyone seen my horse?",
+    "This helmet itches.",
+    "Fear not, the knight is here!",
+    "Who ordered all these monsters?",
+    "I didn't train ten years for this.",
+    "Onward, ever onward!",
+    "Hmm, something smells like dragon.",
+    "A knight never runs. Well, except now.",
+    "Tell the bards about this!",
+    "My sword is hungry.",
+    s.hearts === 1 ? "One heart left. Stay sharp!" : s.hearts === 2 ? "Two hearts left. I've had worse." : "Full health. Bring it on!",
     s.slain > 0 ? "Monsters keep falling to my blade." : "No monsters slain yet. Where are they?",
-    s.treasure > 0 ? `${s.treasure} treasures in my pocket!` : "My pockets are empty!",
+    s.treasure > 0 ? "My pockets are getting heavy!" : "My pockets are empty!",
     `Level ${s.level}, and I'm just warming up.`,
     `Score ${s.score}. Not bad, right?`,
   ];
@@ -77,11 +145,26 @@ export function milestoneLine(names: string[]): string {
   let best = 0;
   for (const n of [...names].reverse()) if ((counts.get(n) ?? 0) > best) [top, best] = [n, counts.get(n)!];
   // Sometimes a short closer follows, sometimes the line stands alone.
-  const closer = Math.random() < 0.4 ? ` ${pick(["Who's next?", "Keep them coming!", "Unstoppable!", "For glory!", "Next!"])}` : "";
+  const closer =
+    Math.random() < 0.4
+      ? ` ${pick(["Who's next?", "Keep them coming!", "Unstoppable!", "For glory!", "Too easy!", "Is that all?", "Ha!", "What's next?"])}`
+      : "";
   if (best < 2) {
-    return pick(["What a brawl!", "That was a fine scuffle!", "Who wants more?", "A colourful crowd, all gone!"]) + closer;
+    return (
+      pick([
+        "What a brawl!",
+        "That was a fine scuffle!",
+        "Who wants more?",
+        "A colourful crowd, all gone!",
+        "A little bit of everything!",
+        "What a strange bunch!",
+        "Variety is the spice of battle!",
+        "That was a zoo out there!",
+      ]) + closer
+    );
   }
   const them = plural(shortName(top));
+  const Them = them[0]!.toUpperCase() + them.slice(1);
   return (
     pick([
       `Take that, ${them}!`,
@@ -89,11 +172,21 @@ export function milestoneLine(names: string[]): string {
       `Run, ${them}, run!`,
       `The ${them} never learn!`,
       `Back where you came from, ${them}!`,
-      `${them[0]!.toUpperCase()}${them.slice(1)}? Easy prey.`,
+      `${Them}? Easy prey.`,
       `Bring more ${them}, I'm not tired yet!`,
       `I'll never look at ${them} the same way again.`,
-      `Another heap of ${them}. Next!`,
       `So many ${them}, so little time!`,
-    ]) + (closer.includes("Next") ? "" : closer)
+      `${Them} everywhere! What is this?`,
+      `Is it raining ${them} today?`,
+      `Sorry, ${them}, nothing personal.`,
+      `${Them} for breakfast, ${them} for lunch!`,
+      `Who let the ${them} out?`,
+      `Note to self: ${them} are not that tough.`,
+      `The ${them} have been dealt with.`,
+      `I've had enough ${them} for one day!`,
+      `${Them}, ${them}, and more ${them}!`,
+      `The ${them} will tell stories about me.`,
+      `Farewell, ${them}!`,
+    ]) + closer
   );
 }

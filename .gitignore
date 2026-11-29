@@ -1,14 +1,9 @@
-# Environment variables
+node_modules/
+dist/
 .env
-
-# Generated images
-output/*
-!output/.gitkeep
-
-# Python / uv
-.venv/
-__pycache__/
-*.pyc
+# Generated sprite cache and smoke-test output
+cache/
+out/
 
 # macOS
 .DS_Store

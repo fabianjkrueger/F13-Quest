@@ -1,9 +1,10 @@
 /** The game: fixed-timestep loop, player physics, spawner, collisions and DOM rendering. */
 import { ruleAgent, type Action, type Agent, type AgentState, type Category } from "./agent";
-import { SWORD_GRIP, type Art } from "./art";
+import { platformSprite, SWORD_GRIP, type Art } from "./art";
 import { buildLayers, skyGradient, type Layer } from "./backdrop";
 import {
   AGENT,
+  DIFFICULTY,
   HITBOX_SHRINK,
   PHYSICS,
   PIXEL,
@@ -25,8 +26,10 @@ interface PoolItem {
   score: number;
 }
 
+type Kind = Category | "platform";
+
 interface Entity {
-  category: Category;
+  category: Kind;
   x: number;
   y: number;
   w: number;
@@ -78,6 +81,7 @@ export class Game {
   private heartsEl: HTMLElement;
   private scoreEl: HTMLElement;
   private agentEl: HTMLElement;
+  private bannerEl: HTMLElement;
   private overlayEl: HTMLElement;
   private pool: PoolItem[];
 
@@ -89,6 +93,9 @@ export class Game {
   private py = 0;
   private vy = 0;
   private onGround = true;
+  private standingOn: Entity | null = null;
+  private elapsed = 0;
+  private level = 1;
   private attackT = -1;
   private cooldown = 0;
   private invulnerable = 0;
@@ -98,7 +105,7 @@ export class Game {
   private deadTimer = 0;
   private acc = 0;
   private last = 0;
-  private shown = { hearts: -1, score: -1, action: "" };
+  private shown = { hearts: -1, score: "", action: "" };
 
   constructor(
     private world: HTMLElement,
@@ -135,6 +142,9 @@ export class Game {
     this.heartsEl = el("div", "hearts", hud);
     this.agentEl = el("div", "agent-readout", hud);
     this.scoreEl = el("div", "score", hud);
+
+    this.bannerEl = el("div", "banner", world);
+    this.bannerEl.hidden = true;
 
     this.overlayEl = el("div", "overlay", world);
     this.overlayEl.hidden = true;
@@ -222,12 +232,18 @@ export class Game {
     const p = this.playerBox();
     let nearest: AgentState["nearest"] = null;
     for (const e of this.entities) {
-      if (e.done || e.category === "scenery") continue;
+      if (e.done || e.category === "scenery" || e.category === "platform") continue;
       const b = this.hitbox(e);
       if (b.x + b.w < p.x) continue;
       const distance = Math.round(b.x - (p.x + p.w));
       if (!nearest || distance < nearest.distance) {
-        nearest = { category: e.category, distance, width: Math.round(b.w), height: Math.round(b.h) };
+        nearest = {
+          category: e.category,
+          distance,
+          width: Math.round(b.w),
+          height: Math.round(b.h),
+          elevation: Math.round(WORLD.groundY - (b.y + b.h) - this.py),
+        };
       }
     }
     return { onGround: this.onGround, nearest };
@@ -241,12 +257,19 @@ export class Game {
     }
 
     this.distance += PHYSICS.scrollSpeed * dt;
+    this.elapsed += dt;
+    const level = 1 + Math.floor(this.elapsed / DIFFICULTY.interval);
+    if (level !== this.level) {
+      this.level = level;
+      this.showBanner(`Level ${level}`);
+    }
 
     // spawner
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0) {
       this.spawnFromPool();
-      this.spawnTimer = rand(SPAWN.minGap, SPAWN.maxGap);
+      const factor = Math.max(DIFFICULTY.minGapFactor, 1 - DIFFICULTY.gapFactorPerLevel * (this.level - 1));
+      this.spawnTimer = rand(SPAWN.minGap, SPAWN.maxGap) * factor;
     }
 
     // decision model
@@ -259,10 +282,28 @@ export class Game {
       }
     }
 
-    // player
+    // player: ground, one-way platforms (land from above only)
+    if (this.standingOn && !this.overPlatform(this.standingOn)) {
+      this.standingOn = null;
+      this.onGround = false;
+    }
     if (!this.onGround) {
+      const prev = this.py;
       this.vy -= PHYSICS.gravity * dt;
       this.py += this.vy * dt;
+      if (this.vy <= 0) {
+        for (const e of this.entities) {
+          if (e.category !== "platform") continue;
+          const top = WORLD.groundY - e.y;
+          if (prev >= top && this.py <= top && this.overPlatform(e)) {
+            this.py = top;
+            this.vy = 0;
+            this.onGround = true;
+            this.standingOn = e;
+            break;
+          }
+        }
+      }
       if (this.py <= 0) {
         this.py = 0;
         this.vy = 0;
@@ -285,6 +326,7 @@ export class Game {
     for (const e of this.entities) {
       if (e.done) continue;
       e.x -= (PHYSICS.scrollSpeed + e.walk) * dt;
+      if (e.category === "platform") continue;
       const b = this.hitbox(e);
       if (e.category === "enemy" && this.attackT >= 0 && overlaps(reach, b)) {
         this.finish(e, "defeated", `+${e.score}`);
@@ -304,16 +346,58 @@ export class Game {
     });
   }
 
+  private overPlatform(e: Entity) {
+    const p = this.playerBox();
+    return p.x + p.w > e.x + 4 && p.x < e.x + e.w - 4;
+  }
+
   private spawnFromPool() {
-    const r = Math.random();
     const w = SPAWN.weights;
-    const category = r < w.enemy ? "enemy" : r < w.enemy + w.hazard ? "hazard" : "pickup";
-    const item = pick(this.pool.filter((p) => p.category === category));
+    const lv = this.level - 1;
+    const pickupFactor = Math.max(DIFFICULTY.minPickupFactor, 1 - DIFFICULTY.pickupFactorPerLevel * lv);
+    const weights = [
+      ["enemy", w.enemy],
+      ["hazard", w.hazard],
+      ["pickup", w.pickup * pickupFactor],
+      ["platform", w.platform * pickupFactor],
+    ] as const;
+    let r = Math.random() * weights.reduce((sum, [, x]) => sum + x, 0);
+    const kind = weights.find(([, x]) => (r -= x) < 0)?.[0] ?? "enemy";
+
+    if (kind === "platform") return this.spawnPlatform();
+    const item = pick(this.pool.filter((p) => p.category === kind));
     if (item.name === "coin") {
       const lift = Math.random() < 0.5 ? 0 : 130;
       for (let i = 0; i < 3; i++) this.spawn(item, lift, i * 70);
     } else {
       this.spawn(item, item.category === "pickup" ? pick([0, 60, 140]) : 0);
+    }
+  }
+
+  /** A floating ledge with coins on top, sometimes with a hazard underneath. */
+  private spawnPlatform() {
+    const tiles = SPAWN.platformTiles.min + Math.floor(Math.random() * (SPAWN.platformTiles.max - SPAWN.platformTiles.min + 1));
+    const sprite = platformSprite(tiles);
+    const top = Math.round(rand(SPAWN.platformHeight.min, SPAWN.platformHeight.max));
+    const x = WORLD.width + 20;
+    const wrap = el("div", "ent cat-platform", this.entitiesEl);
+    img(sprite.url, sprite.w, sprite.h, "sprite", wrap);
+    this.entities.push({
+      category: "platform",
+      x,
+      y: WORLD.groundY - top,
+      w: sprite.w,
+      h: sprite.h,
+      walk: 0,
+      score: 0,
+      el: wrap,
+      done: false,
+    });
+    const coin = this.pool.find((p) => p.name === "coin")!;
+    for (let i = 0; i < tiles - 2; i++) this.spawn(coin, top + 10, 40 + i * 50);
+    if (Math.random() < SPAWN.hazardUnderPlatform) {
+      const hazard = pick(this.pool.filter((p) => p.category === "hazard"));
+      this.spawn(hazard, 0, (sprite.w - hazard.sprite.w) / 2);
     }
   }
 
@@ -327,11 +411,19 @@ export class Game {
       y: WORLD.groundY - sprite.h - lift,
       w: sprite.w,
       h: sprite.h,
-      walk: item.category === "enemy" ? SPAWN.enemyWalkSpeed : 0,
+      walk: item.category === "enemy" ? SPAWN.enemyWalkSpeed + DIFFICULTY.walkSpeedPerLevel * (this.level - 1) : 0,
       score: item.score,
       el: wrap,
       done: false,
     });
+  }
+
+  private showBanner(text: string) {
+    this.bannerEl.textContent = text;
+    this.bannerEl.hidden = false;
+    this.bannerEl.classList.remove("show");
+    void this.bannerEl.offsetWidth; // restart the animation
+    this.bannerEl.classList.add("show");
   }
 
   private finish(e: Entity, how: "defeated" | "collected", label: string) {
@@ -371,6 +463,9 @@ export class Game {
     this.hearts = PLAYER.hearts;
     this.py = this.vy = 0;
     this.onGround = true;
+    this.standingOn = null;
+    this.elapsed = 0;
+    this.level = 1;
     this.attackT = -1;
     this.invulnerable = 0;
     this.spawnTimer = 1;
@@ -414,11 +509,12 @@ export class Game {
       }
     }
     const score = this.score();
-    if (this.shown.score !== score) {
-      this.shown.score = score;
+    const scoreKey = `${score}/${this.level}`;
+    if (this.shown.score !== scoreKey) {
+      this.shown.score = scoreKey;
       this.scoreEl.innerHTML = `SCORE ${String(score).padStart(6, "0")}<br><span>BEST ${String(
         Math.max(this.best, score),
-      ).padStart(6, "0")}</span>`;
+      ).padStart(6, "0")}</span><br><span class="level">LEVEL ${this.level}</span>`;
     }
     const readout = this.mode === "ai" ? `AI · ${this.agent.name} · ${this.lastAction}` : "MANUAL";
     if (this.shown.action !== readout) {

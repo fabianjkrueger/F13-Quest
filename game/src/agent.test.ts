@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { ruleAgent, type ObjectAhead } from "./agent";
 
-const obj = (category: ObjectAhead["category"], distance: number): ObjectAhead => ({
+const obj = (category: ObjectAhead["category"], distance: number, elevation = 0): ObjectAhead => ({
   category,
   distance,
   width: 64,
   height: 48,
+  elevation,
 });
 
 describe("ruleAgent", () => {
@@ -22,12 +23,18 @@ describe("ruleAgent", () => {
     expect(ruleAgent.decide({ onGround: false, nearest: obj("hazard", 60) })).toBe("run");
   });
 
-  it("attacks an enemy within reach", () => {
+  it("attacks an enemy within reach, also in the air", () => {
     expect(ruleAgent.decide({ onGround: true, nearest: obj("enemy", 100) })).toBe("attack");
+    expect(ruleAgent.decide({ onGround: false, nearest: obj("enemy", 100) })).toBe("attack");
     expect(ruleAgent.decide({ onGround: true, nearest: obj("enemy", 500) })).toBe("run");
   });
 
-  it("runs into pickups", () => {
+  it("runs into pickups on the ground", () => {
     expect(ruleAgent.decide({ onGround: true, nearest: obj("pickup", 20) })).toBe("run");
+  });
+
+  it("jumps for pickups in the air when close", () => {
+    expect(ruleAgent.decide({ onGround: true, nearest: obj("pickup", 30, 130) })).toBe("jump");
+    expect(ruleAgent.decide({ onGround: true, nearest: obj("pickup", 300, 130) })).toBe("run");
   });
 });

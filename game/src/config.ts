@@ -32,8 +32,23 @@ export const PLAYER = {
 export const SPAWN = {
   minGap: 1.2,
   maxGap: 2.5,
-  weights: { enemy: 0.35, hazard: 0.35, pickup: 0.3 },
+  weights: { enemy: 0.33, hazard: 0.33, pickup: 0.2, platform: 0.14 },
   enemyWalkSpeed: 60,
+  /** Floating platforms: width in tiles (8 art px each) and top height above the ground. */
+  platformTiles: { min: 5, max: 8 },
+  platformHeight: { min: 110, max: 150 },
+  /** Chance of a hazard under a platform. */
+  hazardUnderPlatform: 0.4,
+} as const;
+
+/** Every `interval` seconds the level goes up: shorter gaps, fewer pickups, faster enemies. */
+export const DIFFICULTY = {
+  interval: 30,
+  gapFactorPerLevel: 0.08,
+  minGapFactor: 0.6,
+  pickupFactorPerLevel: 0.1,
+  minPickupFactor: 0.5,
+  walkSpeedPerLevel: 10,
 } as const;
 
 export const SCORE = { perMetre: 1, metre: 50, coin: 10, gem: 50, enemy: 100 } as const;
@@ -44,6 +59,10 @@ export const AGENT = {
   jumpWindow: { min: 5, max: 110 },
   /** Attack when an enemy's gap is below reach + this lead. */
   attackLead: 60,
+  /** Jump for pickups whose bottom is higher than this above the player's feet... */
+  pickupJumpElevation: 70,
+  /** ...when their gap is inside this window. */
+  pickupJumpWindow: { min: -20, max: 70 },
 } as const;
 
 export const HITBOX_SHRINK = 0.8;

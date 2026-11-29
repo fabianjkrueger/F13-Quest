@@ -239,3 +239,21 @@ export function buildArt(): Art {
     boulder: pixelSprite(BOULDER, PALETTE),
   };
 }
+
+/** A floating ledge, grass on top of stone bricks, `tiles` x 8 art pixels wide. */
+export function platformSprite(tiles: number): PixelSprite {
+  const w = tiles * 8;
+  const row = (f: (c: number) => string, edge = "k", end = edge) =>
+    Array.from({ length: w }, (_, c) => (c === 0 || c === w - 1 ? (c === 0 ? edge : end) : f(c))).join("");
+  const rows = [
+    row(() => "k", "."),
+    row((c) => (c % 3 === 0 ? "l" : "g")),
+    row((c) => (c % 5 === 2 ? "G" : "g")),
+    row((c) => (c % 4 === 1 ? "g" : "G")),
+    row((c) => (c % 4 === 0 ? "C" : "x")),
+    row(() => "C"),
+    row((c) => (c % 4 === 2 ? "C" : "c")),
+    row(() => "k", "."),
+  ];
+  return pixelSprite(rows, PALETTE);
+}

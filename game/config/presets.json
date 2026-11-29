@@ -11,7 +11,6 @@
   ],
   "weapon": [
     "sword",
-    "axe",
     "magic wand",
     "mace",
     "trident",
@@ -23,15 +22,12 @@
   "pickup": [
     "gold coin",
     "gem",
-    "diamond",
     "ruby",
     "apple",
-    "golden chalice",
     "a döner kebab",
     "cat",
     "chicken",
-    "bitcoin",
-    "green poison"
+    "bitcoin"
   ],
   "spawn": [
     "penguin",

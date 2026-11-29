@@ -9,7 +9,7 @@ type ItemSlot = Exclude<Slot, "spawn"> | "heart";
 
 const LABELS: Record<ItemSlot, { title: string; placeholder: string; builtin: string }> = {
   hat: { title: "Hat", placeholder: "e.g. wizard hat", builtin: "Built-in helmet" },
-  weapon: { title: "Weapon", placeholder: "e.g. axe", builtin: "Built-in sword" },
+  weapon: { title: "Weapon", placeholder: "e.g. frying pan", builtin: "Built-in sword" },
   pickup: { title: "Treasure", placeholder: "e.g. gold coin", builtin: "Built-in coin" },
   heart: { title: "Heart", placeholder: "e.g. health potion", builtin: "Built-in heart" },
 };

@@ -348,7 +348,8 @@ body.gallery-page { overflow: auto; }
 .summon-head { display: flex; align-items: center; gap: 8px; }
 .summon-head h2 { font-size: 34px; }
 .zoom-btn { margin-left: auto; font-size: 9px; padding: 6px 8px; }
-.forge.big input { font-size: 14px; padding: 10px; }
+.forge.big input { font-size: 11px; padding: 10px 8px; }
+.forge input::placeholder { font-size: 9px; }
 .forge.big button {
   font-size: 13px;
   padding: 10px 16px;

@@ -232,7 +232,7 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>)
   card.className = "card summon";
   card.innerHTML = `
     <div class="summon-head"><h2>Summon a Monster</h2><button type="button" class="zoom-btn">Zoom 4x</button></div>
-    <form class="forge big"><input maxlength="80" autocomplete="off" spellcheck="false" placeholder="Type anything, press Enter (again and again)" /><button type="submit">Summon!</button></form>
+    <form class="forge big"><input maxlength="80" autocomplete="off" spellcheck="false" placeholder="Type anything, hit Enter" /><button type="submit">Summon!</button></form>
     <div class="summon-row"><label class="random"><input type="checkbox" checked /> Random size</label></div>
     <div class="list"><span class="list-label">Recent</span><div class="chips recent"></div></div>
     <div class="list"><span class="list-label">Ideas</span><div class="chips ideas"></div></div>

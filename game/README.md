@@ -32,7 +32,7 @@ Code layout (`src/`): `config.ts` (all tunable numbers and the theme palette), `
 
 ## Generated items (F13 Espresso)
 
-The panel under the game has three cards: **Hat**, **Weapon** and **Treasure** (replaces the coins). Type a word and press Forge, or click a preset (`*` marks presets already in the cache). **Default** restores the built-in pixel sprite. The Weapon card has a **Size** slider (50% to 300%) that scales the weapon around its grip; the attack reach scales with it. Choices are remembered in the browser.
+The panel under the game has three cards: **Hat**, **Weapon** and **Treasure** (replaces the coins). Type a word and press Forge, or click a preset (`*` marks presets already in the cache). **Default** restores the built-in pixel sprite. The Weapon card has a **Size** slider (50% to 600%) that scales the weapon around its grip; the attack reach scales with it. Choices are remembered in the browser.
 
 - Server: `GET /api/sprite?word=...` returns the SVG from the disk cache, or calls F13 Espresso (at most 2 requests in flight, 600 ms apart, retries on 429/502/504).
 - `src/normalize.ts` (shared, unit-tested): rejects empty, oversized (> 200 KB) or unsafe SVGs (script, foreignObject, event handlers, external references) and removes a full-size background rectangle.
@@ -43,7 +43,7 @@ The panel under the game has three cards: **Hat**, **Weapon** and **Treasure** (
 
 ## Live spawn (Summon card)
 
-Type anything and press Summon!: it walks in from the right as an enemy (defeated by an attack, costs a heart on touch). The word stays in the field and the field keeps focus, so every Enter summons another one (Escape leaves the field). A placeholder shows at the right edge until the sprite is ready. With **Random size**, the enemy is 0.5x to 3x its base height of 90 px (up to 300 px). The last 10 typed summons are listed under **Recent** (re-summoning keeps the order); **Ideas** are preset words that do not change the Recent list (pregenerated with `npm run pregen`).
+Type anything and press Summon!: it walks in from the right as an enemy (defeated by an attack, costs a heart on touch). The word stays in the field and the field keeps focus, so every Enter summons another one (Escape leaves the field). A placeholder shows at the right edge until the sprite is ready. With **Random size**, the enemy is 0.5x to 5x its base height of 90 px (up to 520 px). The last 10 typed summons are listed under **Recent** (re-summoning keeps the order); **Ideas** are preset words that do not change the Recent list (pregenerated with `npm run pregen`).
 
 **Zoom 4x** pauses the game and magnifies the area around the last summoned enemy (or the player) for 2.5 s, to compare the vector sprite with the pixel world.
 

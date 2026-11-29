@@ -21,7 +21,7 @@ export const PLAYER = {
   reach: 80,
   reachAbove: 30,
   /** Weapon size slider range (1 = normal). The reach scales with it. */
-  weaponScale: { min: 0.5, max: 3, step: 0.1 },
+  weaponScale: { min: 0.5, max: 6, step: 0.1 },
   reachBelow: 60,
   /** Hitbox inside the 80x80 body sprite. */
   hitbox: { x: 18, y: 12, w: 46, h: 66 },
@@ -141,8 +141,8 @@ export const SLOTS = {
  * (0.5x to 3x) when "random size" is on, then clamped to the category's limits.
  */
 export const LIVE = {
-  sizeFactor: { min: 0.5, max: 3 },
-  enemy: { base: 90, minH: 40, maxH: 300, maxW: 300 },
+  sizeFactor: { min: 0.5, max: 5 },
+  enemy: { base: 90, minH: 40, maxH: 520, maxW: 700 },
   hazard: { base: 70, minH: 30, maxH: 150, maxW: 120 },
   pickup: { base: 56, minH: 40, maxH: 100, maxW: 100 },
   scenery: { base: 160, minH: 60, maxH: 480, maxW: 640 },

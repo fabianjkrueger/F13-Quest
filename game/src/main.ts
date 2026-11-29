@@ -4,6 +4,7 @@ import "./style.css";
 import { buildArt } from "./art";
 import { THEMES, WORLD } from "./config";
 import { Game, type Mode } from "./game";
+import { buildPanel } from "./panel";
 
 const stage = document.querySelector<HTMLElement>("#stage")!;
 const world = document.querySelector<HTMLElement>("#world")!;
@@ -42,16 +43,22 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
-// The game runs without the server; this only shows whether it is reachable.
-const status = document.querySelector<HTMLElement>("#server-status")!;
-fetch("/api/health")
-  .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-  .then((h: { espresso: boolean }) => {
-    status.textContent = h.espresso ? "Server: online" : "Server: online, no F13 key";
-    status.classList.add("on");
-  })
-  .catch(() => {
-    status.textContent = "Server: offline (built-in sprites)";
-  });
-
 game.start();
+
+// The game runs without the server; generated sprites need it.
+async function connect() {
+  const status = document.querySelector<HTMLElement>("#server-status")!;
+  const panel = document.querySelector<HTMLElement>("#panel")!;
+  try {
+    const health = (await (await fetch("/api/health", { signal: AbortSignal.timeout(3000) })).json()) as { espresso: boolean };
+    const cache = (await (await fetch("/api/cache")).json()) as { prompt: string }[];
+    status.textContent = health.espresso ? "Server: online" : "Server: online, no F13 key";
+    status.classList.add("on");
+    buildPanel(panel, game, true, new Set(cache.map((c) => c.prompt)));
+  } catch {
+    status.textContent = "Server: offline (built-in sprites)";
+    buildPanel(panel, game, false, new Set());
+  }
+  fit();
+}
+void connect();

@@ -10,7 +10,7 @@ import path from "node:path";
 import { GAME_ROOT } from "../server/env.js";
 import { getSvg } from "../server/cache.js";
 import { EspressoError } from "../server/espresso.js";
-import { findBackgroundRect } from "../server/svginfo.js";
+import { findBackgroundRect } from "../src/normalize.js";
 
 const WORDS = [
   ["hat", "wizard hat"],

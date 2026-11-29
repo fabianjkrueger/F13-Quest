@@ -15,14 +15,23 @@ import {
   WORLD,
   type Theme,
 } from "./config";
-import type { PixelSprite } from "./pixelart";
+import type { LoadedSprite } from "./sprites";
+
+/** Anything drawn as an image: a built-in pixel sprite or a generated one. */
+interface SpriteImage {
+  url: string;
+  w: number;
+  h: number;
+  generated?: boolean;
+}
 
 export type Mode = "manual" | "ai";
 
 interface PoolItem {
   name: string;
   category: Exclude<Category, "scenery">;
-  sprite: PixelSprite;
+  sprite: SpriteImage;
+  builtin: SpriteImage;
   score: number;
 }
 
@@ -81,6 +90,9 @@ export class Game {
   private playerEl: HTMLElement;
   private rigEl: HTMLElement;
   private weaponEl: HTMLElement;
+  private hatEl: HTMLElement;
+  private loadingEl: HTMLElement;
+  private statEl: HTMLElement;
   private heartsEl: HTMLElement;
   private scoreEl: HTMLElement;
   private agentEl: HTMLElement;
@@ -136,14 +148,19 @@ export class Game {
     this.playerEl.style.left = `${PLAYER.x}px`;
     this.rigEl = el("div", "rig running", this.playerEl);
     img(art.knight.url, art.knight.w, art.knight.h, "body", this.rigEl);
-    const hat = el("div", "hat-slot", this.rigEl);
-    this.setHatElement(hat, art.helmet);
+    this.hatEl = el("div", "hat-slot", this.rigEl);
     this.weaponEl = el("div", "weapon-slot", this.rigEl);
-    this.setWeaponSprite(art.sword.url, art.sword.w, art.sword.h, { x: SWORD_GRIP.x * PIXEL, y: SWORD_GRIP.y * PIXEL });
+    this.setHat(null);
+    this.setWeapon(null);
+    this.loadingEl = el("div", "loading-slot", this.playerEl);
+    img(art.question.url, art.question.w, art.question.h, "", this.loadingEl);
+    this.loadingEl.hidden = true;
 
     const hud = el("div", "hud", world);
     this.heartsEl = el("div", "hearts", hud);
     this.agentEl = el("div", "agent-readout", hud);
+    this.statEl = el("div", "stat", world);
+    this.statEl.hidden = true;
     this.scoreEl = el("div", "score", hud);
 
     this.bannerEl = el("div", "banner", world);
@@ -152,15 +169,22 @@ export class Game {
     this.overlayEl = el("div", "overlay", world);
     this.overlayEl.hidden = true;
 
+    const item = (name: string, category: PoolItem["category"], sprite: SpriteImage, score: number): PoolItem => ({
+      name,
+      category,
+      sprite,
+      builtin: sprite,
+      score,
+    });
     this.pool = [
-      { name: "slime", category: "enemy", sprite: art.slime, score: SCORE.enemy },
-      { name: "goblin", category: "enemy", sprite: art.goblin, score: SCORE.enemy },
-      { name: "skeleton", category: "enemy", sprite: art.skeleton, score: SCORE.enemy },
-      { name: "spikes", category: "hazard", sprite: art.spikes, score: 0 },
-      { name: "campfire", category: "hazard", sprite: art.campfire, score: 0 },
-      { name: "boulder", category: "hazard", sprite: art.boulder, score: 0 },
-      { name: "coin", category: "pickup", sprite: art.coin, score: SCORE.coin },
-      { name: "gem", category: "pickup", sprite: art.gem, score: SCORE.gem },
+      item("slime", "enemy", art.slime, SCORE.enemy),
+      item("goblin", "enemy", art.goblin, SCORE.enemy),
+      item("skeleton", "enemy", art.skeleton, SCORE.enemy),
+      item("spikes", "hazard", art.spikes, 0),
+      item("campfire", "hazard", art.campfire, 0),
+      item("boulder", "hazard", art.boulder, 0),
+      item("coin", "pickup", art.coin, SCORE.coin),
+      item("gem", "pickup", art.gem, SCORE.gem),
     ];
   }
 
@@ -189,17 +213,43 @@ export class Game {
     if (this.mode === "manual") this.perform(action);
   }
 
-  private setHatElement(slot: HTMLElement, sprite: { url: string; w: number; h: number }) {
-    slot.replaceChildren();
-    img(sprite.url, sprite.w, sprite.h, "hat", slot);
-    slot.style.left = `${PLAYER.hatAnchor.x - sprite.w / 2}px`;
-    slot.style.top = `${PLAYER.hatAnchor.y - sprite.h}px`;
+  /** Puts a generated hat on the player, or the built-in helmet with null. */
+  setHat(sprite: LoadedSprite | null) {
+    const s = sprite ?? this.art.helmet;
+    this.hatEl.replaceChildren();
+    img(s.url, s.w, s.h, sprite ? "hat f13" : "hat", this.hatEl);
+    this.hatEl.style.left = `${PLAYER.hatAnchor.x - s.w / 2}px`;
+    this.hatEl.style.top = `${PLAYER.hatAnchor.y - s.h + (sprite ? 6 : 0)}px`;
+  }
+
+  /** Puts a generated weapon in the hand, or the built-in sword with null. */
+  setWeapon(sprite: LoadedSprite | null) {
+    if (sprite?.grip) return this.placeWeapon(sprite.url, sprite.w, sprite.h, sprite.grip, true);
+    const s = this.art.sword;
+    this.placeWeapon(s.url, s.w, s.h, { x: SWORD_GRIP.x * PIXEL, y: SWORD_GRIP.y * PIXEL }, false);
+  }
+
+  /** Replaces a pickup's sprite (e.g. "coin") for future spawns, or restores the built-in one with null. */
+  setPickup(name: "coin" | "gem", sprite: LoadedSprite | null) {
+    const item = this.pool.find((p) => p.name === name)!;
+    item.sprite = sprite ? { url: sprite.url, w: sprite.w, h: sprite.h, generated: true } : item.builtin;
+  }
+
+  /** Shows a bouncing placeholder above the player while a sprite is generated. */
+  setLoading(loading: boolean) {
+    this.loadingEl.hidden = !loading;
+  }
+
+  /** Shows a short factual line about the last generated sprite. */
+  showStat(text: string) {
+    this.statEl.textContent = text;
+    this.statEl.hidden = false;
   }
 
   /** Places a weapon sprite so that its grip point sits on the hand pivot. */
-  setWeaponSprite(url: string, w: number, h: number, grip: { x: number; y: number }) {
+  private placeWeapon(url: string, w: number, h: number, grip: { x: number; y: number }, generated: boolean) {
     this.weaponEl.replaceChildren();
-    img(url, w, h, "weapon", this.weaponEl);
+    img(url, w, h, generated ? "weapon f13" : "weapon", this.weaponEl);
     this.weaponEl.style.left = `${PLAYER.handAnchor.x - grip.x}px`;
     this.weaponEl.style.top = `${PLAYER.handAnchor.y - grip.y}px`;
     this.weaponEl.style.width = `${w}px`;
@@ -407,7 +457,7 @@ export class Game {
   private spawn(item: PoolItem, lift = 0, offsetX = 0) {
     const { sprite } = item;
     const wrap = el("div", `ent cat-${item.category}`, this.entitiesEl);
-    img(sprite.url, sprite.w, sprite.h, `sprite anim-${item.category} ${item.name}`, wrap);
+    img(sprite.url, sprite.w, sprite.h, `sprite anim-${item.category} ${item.name}${sprite.generated ? " f13" : ""}`, wrap);
     this.entities.push({
       category: item.category,
       x: WORLD.width + 20 + offsetX,

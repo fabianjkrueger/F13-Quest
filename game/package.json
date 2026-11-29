@@ -10,7 +10,8 @@
     "build": "tsc --noEmit && vite build",
     "smoke": "tsx scripts/smoke.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "pregen": "tsx scripts/pregen.ts"
   },
   "dependencies": {
     "@fontsource/jacquard-12": "^5.3.0",

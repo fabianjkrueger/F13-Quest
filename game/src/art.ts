@@ -204,6 +204,20 @@ const BOULDER = [
   "..kkkkkkkkkk..",
 ];
 
+const QUESTION = [
+  ".kkkkkkk.",
+  "kWWWWWWWk",
+  "kWWkkkWWk",
+  "kWWWWkWWk",
+  "kWWWkkWWk",
+  "kWWWkWWWk",
+  "kWWWWWWWk",
+  "kWWWkWWWk",
+  ".kkkkkkk.",
+  "...kWk...",
+  "....k....",
+];
+
 const EMPTY_HEART_PALETTE: Palette = { ...PALETTE, W: "#5a5468", r: "#3a3446", R: "#2a2434" };
 
 export interface Art {
@@ -220,6 +234,7 @@ export interface Art {
   spikes: PixelSprite;
   campfire: PixelSprite;
   boulder: PixelSprite;
+  question: PixelSprite;
 }
 
 export function buildArt(): Art {
@@ -237,6 +252,7 @@ export function buildArt(): Art {
     spikes: pixelSprite(SPIKES, PALETTE),
     campfire: pixelSprite(CAMPFIRE, PALETTE),
     boulder: pixelSprite(BOULDER, PALETTE),
+    question: pixelSprite(QUESTION, PALETTE, 4),
   };
 }
 

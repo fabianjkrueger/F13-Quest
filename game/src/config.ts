@@ -117,3 +117,16 @@ export const THEMES: Record<string, Theme> = {
     stone: "#a89c88",
   },
 };
+
+/** Target sizes for generated sprites, per slot (screen px). */
+export const SLOTS = {
+  hat: { w: 72, maxW: 84, maxH: 72 },
+  weapon: { h: 96, maxW: 56, maxH: 96 },
+  pickup: { h: 44, maxW: 48, maxH: 48 },
+} as const;
+/** A weapon wider than this ratio is turned upright (its right end becomes the grip). */
+export const WEAPON_ROTATE_RATIO = 1.3;
+/** Grip position on an upright generated weapon, as a fraction of its height. */
+export const WEAPON_GRIP_Y = 0.86;
+/** Client timeout for one sprite request (generation can take a minute). */
+export const SPRITE_TIMEOUT_MS = 130_000;

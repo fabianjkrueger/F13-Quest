@@ -26,7 +26,19 @@ Code layout (`src/`): `config.ts` (all tunable numbers and the theme palette), `
 | --- | --- |
 | `npm run dev` | API server (port 8787) and Vite (port 5173); Vite proxies `/api` |
 | `npm run dev:web` | Vite only, built-in assets, no server |
+| `npm run pregen` | Generates every word in `config/presets.json` into the cache |
 | `npm run smoke` | Generates test prompts and writes `out/contact-sheet.html` |
 | `npm test` | Unit tests |
+
+## Generated items (F13 Espresso)
+
+The panel under the game has three cards: **Hat**, **Weapon** and **Treasure** (replaces the coins). Type a word and press Forge, or click a preset (`*` marks presets already in the cache). **Default** restores the built-in pixel sprite. Choices are remembered in the browser.
+
+- Server: `GET /api/sprite?word=...` returns the SVG from the disk cache, or calls F13 Espresso (at most 2 requests in flight, 600 ms apart, retries on 429/502/504).
+- `src/normalize.ts` (shared, unit-tested): rejects empty, oversized (> 200 KB) or unsafe SVGs (script, foreignObject, event handlers, external references) and removes a full-size background rectangle.
+- `src/sprites.ts`: crops the SVG to its visible pixels, turns wide weapons upright (right end becomes the grip) and scales to the slot size. Generated SVGs are only used as `<img>` sources.
+- When a sprite is not available, the current sprite stays in place; the reason is logged to the console.
+- Cached `gold coin` and `gem` sprites replace the built-in pickups at start.
+- `/gallery.html` lists all cached sprites with a delete button.
 
 Generated SVGs are cached on disk in `cache/`, keyed by a hash of the normalized prompt. The prompt template is set in `config/prompt.json`.

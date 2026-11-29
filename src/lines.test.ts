@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { levelLine, milestoneLine, plural, shortName } from "./lines";
+import { heartLostLine, levelLine, milestoneLine, plural, shortName } from "./lines";
 
 describe("shortName", () => {
   it("uses the preset label", () => {
@@ -42,5 +42,15 @@ describe("levelLine and milestoneLine", () => {
   });
   it("stays generic when every monster is different", () => {
     expect(milestoneLine(["slime", "goblin", "ghost"])).not.toMatch(/slime|goblin|ghost/);
+  });
+});
+
+describe("heartLostLine", () => {
+  it("has short lines for each situation", () => {
+    for (const left of [2, 1, 0]) {
+      const line = heartLostLine(left);
+      expect(line.length).toBeGreaterThan(2);
+      expect(line.length).toBeLessThanOrEqual(140);
+    }
   });
 });

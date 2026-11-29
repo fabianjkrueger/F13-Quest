@@ -2,7 +2,7 @@
 
 **A small testbed for one question: can a general-purpose decision model, given only a text description of the situation, control a real-time game agent as well as a hand-written rule set?**
 
-F13 Quest is a jump 'n' run game with two interchangeable agents. A rule-based **baseline** and **Gemini Decision 1**, Google's decision model, play it in separate runs, one after the other, in the same environment. You can switch the agent at any time, or take the controls yourself. Every object the agents face, from monsters to hats to treasure, is generated from text with **F13 Espresso**. The knight talks, too: with **Gradium** voice, he cheers at every start, comments on each level, celebrates every 10th monster slain (naming the most common kind), and speaks on demand with the "Say something!" button.
+F13 Quest is a jump 'n' run game with two interchangeable agents. A rule-based **baseline** and **Gemini Decision 1**, Google's decision model, play it in separate runs, one after the other, in the same environment. You can switch the agent at any time, or take the controls yourself. Every object the agents face, from monsters to hats to treasure, is generated from text with **F13 Espresso**. The knight talks, too: with **Gradium** voice, he cheers at every start, groans at every lost heart, comments on each level, celebrates every 10th monster slain (naming the most common kind), and speaks on demand with the "Say something!" button.
 
 ## Setup
 
@@ -113,6 +113,18 @@ src/      game: loop and physics (game.ts), agents (agent.ts), pixel art (art.ts
 docs/     F13 Espresso API reference, original build plan
 ```
 
+## Built with
+
+| Kind | What |
+| --- | --- |
+| External APIs | **F13 Espresso** (text → SVG sprites), **Gemini Decisions API** with `gemini-decision-1` (state → action), **Gradium Text-to-Speech** (the knight's voice) |
+| Security | **Aikido Zen** (`@aikidosec/firewall`) runtime firewall, strict CSP, rate limits |
+| Client | TypeScript, Vite, DOM and CSS transforms (no game engine), Web Audio API, bundled pixel fonts |
+| Server | Node.js, Express 5, a disk cache for sprites and voice lines |
+| Tooling | Vitest (38 unit tests), tsx, concurrently, dotenv |
+
+**Technical documentation for evaluation:** [docs/TECHNICAL.md](docs/TECHNICAL.md). It covers the architecture, game model, both agents (including the exact Gemini request and the latency compensation), the sprite and voice pipelines, the full server API, security, configuration, testing and known limitations. The F13 Espresso API reference is in [docs/f13-espresso-api.pdf](docs/f13-espresso-api.pdf).
+
 ## Track: F13 challenge
 
 Built for the F13 challenge at the Big Berlin Hack: the most creative use of the F13 Espresso model. Espresso is the asset pipeline of the game. Typed words become summoned monsters, hats, weapons, treasure and hearts, generated live as SVG, sized from 45 px minions to 340 px bosses, and animated in a pixel-art world (details in [F13 Espresso as the art pipeline](#f13-espresso-as-the-art-pipeline)).
@@ -125,7 +137,14 @@ Built for the F13 challenge at the Big Berlin Hack: the most creative use of the
 
 ### Gradium
 
-**Gradium Text-to-Speech** gives the knight a voice. When a run starts he says a quick line ("Hey, let's go!"). When a new level starts he sums up the previous one, depending on how many monsters he slew, how much treasure he found and how often he was hit ("Level 2! 7 monsters down, not a scratch! Keep it up!").
+**Gradium Text-to-Speech** gives the knight a voice. He says a line:
+- at every run start ("Who dares stand in my way?")
+- at every level start, with a verdict on the previous level ("Level 3, here I come! A clean sweep! Onward!")
+- after every ten monsters, naming the most common one ("Who let the goblins out?")
+- at every lost heart ("Tis but a scratch!", "Avenge me!")
+- on demand, with the **Say something!** button
+
+There are well over a hundred line variants, in `src/lines.ts`.
 
 - **API:** REST `POST /api/speech/tts`, WAV output, voice **Jasper** (`A255XGZGUmCRQF3X`, en-GB), called by the server route `/api/voice` so the key stays on the server.
 - **Caching:** each spoken line is stored on disk, so repeated lines cost no extra credits.

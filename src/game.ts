@@ -153,6 +153,8 @@ export class Game {
   private levelStats: LevelStats = { slain: 0, treasure: 0, hits: 0 };
   /** Called when a run starts (level 1, previous = null) and whenever a new level starts. */
   onLevelStart: ((level: number, previous: LevelStats | null) => void) | null = null;
+  /** Called when the knight loses a heart, with the hearts left (0 = the run is over). */
+  onHeartLost: ((heartsLeft: number) => void) | null = null;
   /** Called after every 10 monsters slain, with the names of those ten. */
   onSlainMilestone: ((names: string[]) => void) | null = null;
   /** Names of the monsters slain since the last milestone; emptied after every 10 (one bucket per ten). */
@@ -758,6 +760,7 @@ export class Game {
   private damage() {
     this.hearts -= 1;
     this.levelStats.hits++;
+    this.onHeartLost?.(this.hearts);
     this.invulnerable = PLAYER.invulnerable;
     this.world.classList.remove("shake");
     void this.world.offsetWidth; // restart the animation

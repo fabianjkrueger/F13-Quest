@@ -80,6 +80,42 @@ export function levelLine(level: number, previous: LevelStats | null): string {
   return `${opener} ${verdict} ${pick(LEVEL_CLOSERS)}`;
 }
 
+/** When the knight loses a heart; `heartsLeft` 0 means the run is over. */
+export function heartLostLine(heartsLeft: number): string {
+  if (heartsLeft <= 0) {
+    return pick([
+      "I'll be back!",
+      "Tell my horse I loved him.",
+      "Not like this!",
+      "Just a scratch... and another... and...",
+      "Avenge me!",
+      "I regret nothing!",
+      "That's it, I'm going home.",
+      "Next time, monsters. Next time.",
+    ]);
+  }
+  if (heartsLeft === 1) {
+    return pick([
+      "Last heart! Careful now!",
+      "One heart left. No more mistakes!",
+      "I'm hanging by a thread!",
+      "Somebody find me a heart, quick!",
+      "This is getting dangerous!",
+      "Okay, now I'm worried.",
+    ]);
+  }
+  return pick([
+    "Ouch!",
+    "Ouch! Just a flesh wound.",
+    "Hey, that hurt!",
+    "Is that all you've got?",
+    "My armour took that one.",
+    "I meant to do that.",
+    "Argh! You'll pay for that!",
+    "Tis but a scratch!",
+  ]);
+}
+
 /** A short comment on the current run, for the "Say something!" button. */
 export function quip(s: { level: number; score: number; hearts: number; slain: number; treasure: number }): string {
   const options = [

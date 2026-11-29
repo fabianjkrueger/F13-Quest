@@ -250,7 +250,7 @@ export class Game {
   }
 
   /** Replaces a pickup's sprite (e.g. "coin") for future spawns, or restores the built-in one with null. */
-  setPickup(name: "coin" | "gem", sprite: LoadedSprite | null) {
+  setPickup(name: "coin" | "gem" | "heart", sprite: LoadedSprite | null) {
     const item = this.pool.find((p) => p.name === name)!;
     item.sprite = sprite ? { url: sprite.url, w: sprite.w, h: sprite.h, generated: true } : item.builtin;
   }
@@ -425,6 +425,11 @@ export class Game {
     });
   }
 
+  /** Spawns a heart pickup (restores one heart) at the right edge. */
+  spawnHeart() {
+    this.spawn(this.pool.find((p) => p.name === "heart")!, pick([0, 60, 120]));
+  }
+
   private overPlatform(e: Entity) {
     const p = this.playerBox();
     return p.x + p.w > e.x + 4 && p.x < e.x + e.w - 4;
@@ -445,7 +450,7 @@ export class Game {
     const kind = weights.find(([, x]) => (r -= x) < 0)?.[0] ?? "enemy";
 
     if (kind === "platform") return this.spawnPlatform();
-    if (kind === "heart") return this.spawn(this.pool.find((p) => p.name === "heart")!, pick([0, 60, 120]));
+    if (kind === "heart") return this.spawnHeart();
     const item = pick(this.pool.filter((p) => p.category === kind && p.name !== "heart"));
     if (item.name === "coin") {
       const lift = Math.random() < 0.5 ? 0 : 130;

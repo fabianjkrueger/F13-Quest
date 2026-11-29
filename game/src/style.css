@@ -376,3 +376,15 @@ body.gallery-page { overflow: auto; }
 .slider { display: flex; align-items: center; gap: 8px; font-size: 9px; }
 .slider input { flex: 1; min-width: 0; accent-color: var(--red); }
 .slider output { width: 4em; text-align: right; }
+
+/* Heart subsection inside the Treasure card */
+.card .sub { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; margin-top: 2px; border-top: 3px dashed #d8c08e; }
+.card .sub h2 { font-size: 22px; }
+.sub .spawn-heart {
+  align-self: flex-start;
+  font-size: 8px;
+  padding: 6px 8px;
+  background: var(--red);
+  color: #fff;
+  box-shadow: inset -3px -3px 0 #7a1c28, inset 3px 3px 0 #e86a70;
+}

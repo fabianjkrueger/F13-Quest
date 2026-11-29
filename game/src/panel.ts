@@ -4,13 +4,18 @@ import { PLAYER } from "./config";
 import type { Game } from "./game";
 import { loadSprite, SpriteUnavailable, type LoadedSprite, type Slot } from "./sprites";
 
-type ItemSlot = Exclude<Slot, "spawn">;
+/** Customizable items: the three cards, plus the heart (a subsection of the Treasure card). */
+type ItemSlot = Exclude<Slot, "spawn"> | "heart";
 
 const LABELS: Record<ItemSlot, { title: string; placeholder: string; builtin: string }> = {
   hat: { title: "Hat", placeholder: "e.g. wizard hat", builtin: "Built-in helmet" },
   weapon: { title: "Weapon", placeholder: "e.g. axe", builtin: "Built-in sword" },
   pickup: { title: "Treasure", placeholder: "e.g. gold coin", builtin: "Built-in coin" },
+  heart: { title: "Heart", placeholder: "e.g. health potion", builtin: "Built-in heart" },
 };
+
+/** The loader slot (sizing) used for each item. */
+const loaderSlot = (item: ItemSlot): Slot => (item === "heart" ? "pickup" : item);
 const STORAGE_KEY = "f13quest.items";
 
 type Saved = Partial<Record<ItemSlot, string | null>>;
@@ -81,17 +86,20 @@ export const statText = (s: LoadedSprite) =>
 function apply(game: Game, slot: ItemSlot, sprite: LoadedSprite | null) {
   if (slot === "hat") game.setHat(sprite);
   else if (slot === "weapon") game.setWeapon(sprite);
-  else game.setPickup("coin", sprite);
+  else if (slot === "pickup") game.setPickup("coin", sprite);
+  else game.setPickup("heart", sprite);
 }
 
 export function buildPanel(root: HTMLElement, game: Game, serverOnline: boolean, cachedWords: Set<string>) {
   let loading = 0;
   const saved = readSaved();
 
+  let treasureCard: HTMLElement | null = null;
   for (const slot of Object.keys(LABELS) as ItemSlot[]) {
     const label = LABELS[slot];
+    const sub = slot === "heart";
     const card = document.createElement("section");
-    card.className = "card";
+    card.className = sub ? "sub" : "card";
     card.innerHTML = `
       <h2></h2>
       <form class="forge"><input maxlength="80" autocomplete="off" spellcheck="false" /><button type="submit">Forge</button></form>
@@ -126,9 +134,10 @@ export function buildPanel(root: HTMLElement, game: Game, serverOnline: boolean,
       const tick = () => (status.textContent = `Generating "${word}" with F13 Espresso... ${Math.round((performance.now() - t0) / 1000)} s`);
       tick();
       ticker = window.setInterval(tick, 1000);
-      if (slot !== "pickup") game.setLoading(++loading > 0);
+      const onPlayer = slot === "hat" || slot === "weapon";
+      if (onPlayer) game.setLoading(++loading > 0);
       try {
-        const sprite = await loadSprite(word, slot);
+        const sprite = await loadSprite(word, loaderSlot(slot));
         if (mine !== token) return;
         apply(game, slot, sprite);
         save(slot, word);
@@ -145,7 +154,7 @@ export function buildPanel(root: HTMLElement, game: Game, serverOnline: boolean,
         status.textContent = failText(word, err, `"${word}" not available; current ${label.title.toLowerCase()} kept`);
       } finally {
         if (mine === token) clearInterval(ticker);
-        if (slot !== "pickup") game.setLoading(--loading > 0);
+        if (onPlayer) game.setLoading(--loading > 0);
       }
     };
 
@@ -187,7 +196,21 @@ export function buildPanel(root: HTMLElement, game: Game, serverOnline: boolean,
     }
 
     if (slot === "weapon") card.insertBefore(weaponSizeSlider(game), status);
-    root.appendChild(card);
+    if (sub) {
+      const spawn = document.createElement("button");
+      spawn.type = "button";
+      spawn.className = "spawn-heart";
+      spawn.textContent = "Spawn heart";
+      spawn.addEventListener("click", () => {
+        game.spawnHeart();
+        spawn.blur();
+      });
+      card.querySelector("h2")!.after(spawn);
+      treasureCard?.appendChild(card);
+    } else {
+      root.appendChild(card);
+    }
+    if (slot === "pickup") treasureCard = card;
   }
 
   root.prepend(summonCard(game, serverOnline, cachedWords));

@@ -32,7 +32,7 @@ Code layout (`src/`): `config.ts` (all tunable numbers and the theme palette), `
 
 ## Generated items (F13 Espresso)
 
-The panel under the game has three cards: **Hat**, **Weapon** and **Treasure** (replaces the coins). Type a word and press Forge, or click a preset (`*` marks presets already in the cache). **Default** restores the built-in pixel sprite. The Weapon card has a **Size** slider (50% to 600%) that scales the weapon around its grip; the attack reach scales with it. Choices are remembered in the browser.
+The panel under the game has three cards: **Hat**, **Weapon** and **Treasure** (replaces the coins). Type a word and press Forge, or click a preset (`*` marks presets already in the cache). **Default** restores the built-in pixel sprite. The Treasure card has a **Heart** subsection: choose what the life pickup looks like, and **Spawn heart** drops one in right away. The Weapon card has a **Size** slider (50% to 600%) that scales the weapon around its grip; the attack reach scales with it. Choices are remembered in the browser.
 
 - Server: `GET /api/sprite?word=...` returns the SVG from the disk cache, or calls F13 Espresso (at most 2 requests in flight, 600 ms apart, retries on 429/502/504).
 - `src/normalize.ts` (shared, unit-tested): rejects empty, oversized (> 200 KB) or unsafe SVGs (script, foreignObject, event handlers, external references) and removes a full-size background rectangle.

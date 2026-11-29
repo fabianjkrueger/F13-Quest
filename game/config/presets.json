@@ -37,9 +37,7 @@
     "penguin",
     "dragon",
     "ghost",
-    "shark",
     "robot",
-    "snowman",
     "teapot",
     "rubber duck",
     "octopus",
@@ -51,6 +49,14 @@
     "cross-section of a volcano",
     "the Brandenburg Gate",
     "a yellow Berlin U-Bahn train",
-    "a döner kebab"
+    "a döner kebab",
+    "pink dog"
+  ],
+  "heart": [
+    "red heart",
+    "health potion",
+    "first aid kit",
+    "golden heart",
+    "strawberry"
   ]
 }

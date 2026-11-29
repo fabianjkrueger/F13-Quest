@@ -1,0 +1,429 @@
+/** The game: fixed-timestep loop, player physics, spawner, collisions and DOM rendering. */
+import { ruleAgent, type Action, type Agent, type AgentState, type Category } from "./agent";
+import { SWORD_GRIP, type Art } from "./art";
+import { buildLayers, skyGradient, type Layer } from "./backdrop";
+import {
+  AGENT,
+  HITBOX_SHRINK,
+  PHYSICS,
+  PIXEL,
+  PLAYER,
+  RESTART_DELAY,
+  SCORE,
+  SPAWN,
+  WORLD,
+  type Theme,
+} from "./config";
+import type { PixelSprite } from "./pixelart";
+
+export type Mode = "manual" | "ai";
+
+interface PoolItem {
+  name: string;
+  category: Exclude<Category, "scenery">;
+  sprite: PixelSprite;
+  score: number;
+}
+
+interface Entity {
+  category: Category;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Extra speed towards the player (enemies walk). */
+  walk: number;
+  score: number;
+  el: HTMLElement;
+  done: boolean;
+}
+
+interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+const rand = (min: number, max: number) => min + Math.random() * (max - min);
+const pick = <T>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)]!;
+
+function el(tag: string, className: string, parent?: HTMLElement): HTMLElement {
+  const e = document.createElement(tag);
+  e.className = className;
+  parent?.appendChild(e);
+  return e;
+}
+
+function img(src: string, w: number, h: number, className: string, parent?: HTMLElement): HTMLImageElement {
+  const i = el("img", className, parent) as HTMLImageElement;
+  i.src = src;
+  i.width = w;
+  i.height = h;
+  i.draggable = false;
+  i.alt = "";
+  return i;
+}
+
+export class Game {
+  mode: Mode = "ai";
+  agent: Agent = ruleAgent;
+
+  private layers: { layer: Layer; el: HTMLElement }[] = [];
+  private entitiesEl: HTMLElement;
+  private playerEl: HTMLElement;
+  private rigEl: HTMLElement;
+  private weaponEl: HTMLElement;
+  private heartsEl: HTMLElement;
+  private scoreEl: HTMLElement;
+  private agentEl: HTMLElement;
+  private overlayEl: HTMLElement;
+  private pool: PoolItem[];
+
+  private entities: Entity[] = [];
+  private distance = 0;
+  private bonus = 0;
+  private best = 0;
+  private hearts: number = PLAYER.hearts;
+  private py = 0;
+  private vy = 0;
+  private onGround = true;
+  private attackT = -1;
+  private cooldown = 0;
+  private invulnerable = 0;
+  private spawnTimer = 1;
+  private decisionTimer = 0;
+  private lastAction: Action = "run";
+  private deadTimer = 0;
+  private acc = 0;
+  private last = 0;
+  private shown = { hearts: -1, score: -1, action: "" };
+
+  constructor(
+    private world: HTMLElement,
+    private art: Art,
+    theme: Theme,
+  ) {
+    world.classList.add("world");
+    world.style.width = `${WORLD.width}px`;
+    world.style.height = `${WORLD.height}px`;
+
+    const layerRoot = el("div", "layers", world);
+    for (const layer of buildLayers(theme)) {
+      const e = el("div", "layer", layerRoot);
+      e.style.top = `${layer.top}px`;
+      e.style.height = `${WORLD.height - layer.top}px`;
+      e.style.backgroundImage = `url(${layer.url})`;
+      e.style.backgroundSize = `${layer.cols * PIXEL}px ${layer.rows * PIXEL}px`;
+      this.layers.push({ layer, el: e });
+    }
+    world.style.background = skyGradient(theme);
+
+    this.entitiesEl = el("div", "entities", world);
+
+    this.playerEl = el("div", "player", world);
+    this.playerEl.style.left = `${PLAYER.x}px`;
+    this.rigEl = el("div", "rig running", this.playerEl);
+    img(art.knight.url, art.knight.w, art.knight.h, "body", this.rigEl);
+    const hat = el("div", "hat-slot", this.rigEl);
+    this.setHatElement(hat, art.helmet);
+    this.weaponEl = el("div", "weapon-slot", this.rigEl);
+    this.setWeaponSprite(art.sword.url, art.sword.w, art.sword.h, { x: SWORD_GRIP.x * PIXEL, y: SWORD_GRIP.y * PIXEL });
+
+    const hud = el("div", "hud", world);
+    this.heartsEl = el("div", "hearts", hud);
+    this.agentEl = el("div", "agent-readout", hud);
+    this.scoreEl = el("div", "score", hud);
+
+    this.overlayEl = el("div", "overlay", world);
+    this.overlayEl.hidden = true;
+
+    this.pool = [
+      { name: "slime", category: "enemy", sprite: art.slime, score: SCORE.enemy },
+      { name: "goblin", category: "enemy", sprite: art.goblin, score: SCORE.enemy },
+      { name: "skeleton", category: "enemy", sprite: art.skeleton, score: SCORE.enemy },
+      { name: "spikes", category: "hazard", sprite: art.spikes, score: 0 },
+      { name: "campfire", category: "hazard", sprite: art.campfire, score: 0 },
+      { name: "boulder", category: "hazard", sprite: art.boulder, score: 0 },
+      { name: "coin", category: "pickup", sprite: art.coin, score: SCORE.coin },
+      { name: "gem", category: "pickup", sprite: art.gem, score: SCORE.gem },
+    ];
+  }
+
+  start() {
+    const frame = (now: number) => {
+      const dt = Math.min(0.1, (now - (this.last || now)) / 1000);
+      this.last = now;
+      this.acc += dt;
+      while (this.acc >= PHYSICS.step) {
+        this.update(PHYSICS.step);
+        this.acc -= PHYSICS.step;
+      }
+      this.render();
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
+
+  setMode(mode: Mode) {
+    this.mode = mode;
+    this.lastAction = "run";
+  }
+
+  /** Keyboard input; ignored in AI mode. */
+  input(action: Exclude<Action, "run">) {
+    if (this.mode === "manual") this.perform(action);
+  }
+
+  private setHatElement(slot: HTMLElement, sprite: { url: string; w: number; h: number }) {
+    slot.replaceChildren();
+    img(sprite.url, sprite.w, sprite.h, "hat", slot);
+    slot.style.left = `${PLAYER.hatAnchor.x - sprite.w / 2}px`;
+    slot.style.top = `${PLAYER.hatAnchor.y - sprite.h}px`;
+  }
+
+  /** Places a weapon sprite so that its grip point sits on the hand pivot. */
+  setWeaponSprite(url: string, w: number, h: number, grip: { x: number; y: number }) {
+    this.weaponEl.replaceChildren();
+    img(url, w, h, "weapon", this.weaponEl);
+    this.weaponEl.style.left = `${PLAYER.handAnchor.x - grip.x}px`;
+    this.weaponEl.style.top = `${PLAYER.handAnchor.y - grip.y}px`;
+    this.weaponEl.style.width = `${w}px`;
+    this.weaponEl.style.height = `${h}px`;
+    this.weaponEl.style.transformOrigin = `${grip.x}px ${grip.y}px`;
+  }
+
+  // ---- simulation ----
+
+  private perform(action: Action) {
+    if (this.deadTimer > 0) return;
+    if (action === "jump" && this.onGround) {
+      this.vy = PHYSICS.jumpSpeed;
+      this.onGround = false;
+    } else if (action === "attack" && this.attackT < 0 && this.cooldown <= 0) {
+      this.attackT = 0;
+    }
+  }
+
+  private playerBox(): Box {
+    const hb = PLAYER.hitbox;
+    return { x: PLAYER.x + hb.x, y: WORLD.groundY - this.art.knight.h - this.py + hb.y, w: hb.w, h: hb.h };
+  }
+
+  private hitbox(e: Entity): Box {
+    const w = e.w * HITBOX_SHRINK;
+    const h = e.h * HITBOX_SHRINK;
+    return { x: e.x + (e.w - w) / 2, y: e.y + (e.h - h) / 2, w, h };
+  }
+
+  /** The state the decision model sees: the nearest object ahead. */
+  agentState(): AgentState {
+    const p = this.playerBox();
+    let nearest: AgentState["nearest"] = null;
+    for (const e of this.entities) {
+      if (e.done || e.category === "scenery") continue;
+      const b = this.hitbox(e);
+      if (b.x + b.w < p.x) continue;
+      const distance = Math.round(b.x - (p.x + p.w));
+      if (!nearest || distance < nearest.distance) {
+        nearest = { category: e.category, distance, width: Math.round(b.w), height: Math.round(b.h) };
+      }
+    }
+    return { onGround: this.onGround, nearest };
+  }
+
+  private update(dt: number) {
+    if (this.deadTimer > 0) {
+      this.deadTimer -= dt;
+      if (this.deadTimer <= 0) this.reset();
+      return;
+    }
+
+    this.distance += PHYSICS.scrollSpeed * dt;
+
+    // spawner
+    this.spawnTimer -= dt;
+    if (this.spawnTimer <= 0) {
+      this.spawnFromPool();
+      this.spawnTimer = rand(SPAWN.minGap, SPAWN.maxGap);
+    }
+
+    // decision model
+    if (this.mode === "ai") {
+      this.decisionTimer -= dt;
+      if (this.decisionTimer <= 0) {
+        this.decisionTimer = AGENT.decisionInterval;
+        this.lastAction = this.agent.decide(this.agentState());
+        this.perform(this.lastAction);
+      }
+    }
+
+    // player
+    if (!this.onGround) {
+      this.vy -= PHYSICS.gravity * dt;
+      this.py += this.vy * dt;
+      if (this.py <= 0) {
+        this.py = 0;
+        this.vy = 0;
+        this.onGround = true;
+      }
+    }
+    if (this.attackT >= 0) {
+      this.attackT += dt;
+      if (this.attackT >= PLAYER.attackTime) {
+        this.attackT = -1;
+        this.cooldown = PLAYER.attackCooldown;
+      }
+    }
+    this.cooldown -= dt;
+    this.invulnerable -= dt;
+
+    // entities
+    const p = this.playerBox();
+    const reach: Box = { x: p.x, y: p.y - 30, w: p.w + PLAYER.reach, h: p.h + 40 };
+    for (const e of this.entities) {
+      if (e.done) continue;
+      e.x -= (PHYSICS.scrollSpeed + e.walk) * dt;
+      const b = this.hitbox(e);
+      if (e.category === "enemy" && this.attackT >= 0 && overlaps(reach, b)) {
+        this.finish(e, "defeated", `+${e.score}`);
+        continue;
+      }
+      if (!overlaps(p, b)) continue;
+      if (e.category === "pickup") {
+        this.finish(e, "collected", `+${e.score}`);
+      } else if ((e.category === "enemy" || e.category === "hazard") && this.invulnerable <= 0) {
+        this.damage();
+      }
+    }
+    this.entities = this.entities.filter((e) => {
+      const gone = e.x + e.w < -60;
+      if (gone && !e.done) e.el.remove();
+      return !gone || e.done;
+    });
+  }
+
+  private spawnFromPool() {
+    const r = Math.random();
+    const w = SPAWN.weights;
+    const category = r < w.enemy ? "enemy" : r < w.enemy + w.hazard ? "hazard" : "pickup";
+    const item = pick(this.pool.filter((p) => p.category === category));
+    if (item.name === "coin") {
+      const lift = Math.random() < 0.5 ? 0 : 130;
+      for (let i = 0; i < 3; i++) this.spawn(item, lift, i * 70);
+    } else {
+      this.spawn(item, item.category === "pickup" ? pick([0, 60, 140]) : 0);
+    }
+  }
+
+  private spawn(item: PoolItem, lift = 0, offsetX = 0) {
+    const { sprite } = item;
+    const wrap = el("div", `ent cat-${item.category}`, this.entitiesEl);
+    img(sprite.url, sprite.w, sprite.h, `sprite anim-${item.category} ${item.name}`, wrap);
+    this.entities.push({
+      category: item.category,
+      x: WORLD.width + 20 + offsetX,
+      y: WORLD.groundY - sprite.h - lift,
+      w: sprite.w,
+      h: sprite.h,
+      walk: item.category === "enemy" ? SPAWN.enemyWalkSpeed : 0,
+      score: item.score,
+      el: wrap,
+      done: false,
+    });
+  }
+
+  private finish(e: Entity, how: "defeated" | "collected", label: string) {
+    e.done = true;
+    this.bonus += e.score;
+    e.el.classList.add(how);
+    const pop = el("div", "pop", this.entitiesEl);
+    pop.textContent = label;
+    pop.style.transform = `translate(${e.x + e.w / 2}px, ${e.y}px)`;
+    setTimeout(() => {
+      e.el.remove();
+      pop.remove();
+      this.entities = this.entities.filter((x) => x !== e);
+    }, 600);
+  }
+
+  private damage() {
+    this.hearts -= 1;
+    this.invulnerable = PLAYER.invulnerable;
+    this.world.classList.remove("shake");
+    void this.world.offsetWidth; // restart the animation
+    this.world.classList.add("shake");
+    if (this.hearts <= 0) {
+      this.best = Math.max(this.best, this.score());
+      this.deadTimer = RESTART_DELAY;
+      this.overlayEl.innerHTML = `<div class="title">Thou art slain</div><div>Score ${this.score()}</div><div class="small">Again in a moment...</div>`;
+      this.overlayEl.hidden = false;
+    }
+  }
+
+  private reset() {
+    for (const e of this.entities) e.el.remove();
+    this.entitiesEl.replaceChildren();
+    this.entities = [];
+    this.distance = 0;
+    this.bonus = 0;
+    this.hearts = PLAYER.hearts;
+    this.py = this.vy = 0;
+    this.onGround = true;
+    this.attackT = -1;
+    this.invulnerable = 0;
+    this.spawnTimer = 1;
+    this.overlayEl.hidden = true;
+  }
+
+  private score() {
+    return Math.floor(this.distance / SCORE.metre) * SCORE.perMetre + this.bonus;
+  }
+
+  // ---- rendering ----
+
+  private render() {
+    for (const { layer, el: e } of this.layers) {
+      const tile = layer.cols * PIXEL;
+      e.style.backgroundPositionX = `${-Math.round((this.distance * layer.speed) % tile)}px`;
+    }
+
+    this.playerEl.style.transform = `translateY(${WORLD.groundY - this.art.knight.h - this.py}px)`;
+    this.rigEl.classList.toggle("running", this.onGround && this.deadTimer <= 0);
+    this.playerEl.style.opacity = this.invulnerable > 0 && Math.floor(this.invulnerable * 12) % 2 === 0 ? "0.35" : "1";
+
+    let angle: number = PLAYER.weaponRestAngle;
+    if (this.attackT >= 0) {
+      const t = this.attackT / PLAYER.attackTime;
+      const eased = 1 - (1 - t) ** 3;
+      angle = PLAYER.weaponSwing.from + (PLAYER.weaponSwing.to - PLAYER.weaponSwing.from) * eased;
+    }
+    this.weaponEl.style.transform = `rotate(${angle}deg)`;
+
+    for (const e of this.entities) {
+      if (!e.done) e.el.style.transform = `translate(${Math.round(e.x)}px, ${Math.round(e.y)}px)`;
+    }
+
+    if (this.shown.hearts !== this.hearts) {
+      this.shown.hearts = this.hearts;
+      this.heartsEl.replaceChildren();
+      for (let i = 0; i < PLAYER.hearts; i++) {
+        const s = i < this.hearts ? this.art.heart : this.art.heartEmpty;
+        img(s.url, s.w, s.h, "heart", this.heartsEl);
+      }
+    }
+    const score = this.score();
+    if (this.shown.score !== score) {
+      this.shown.score = score;
+      this.scoreEl.innerHTML = `SCORE ${String(score).padStart(6, "0")}<br><span>BEST ${String(
+        Math.max(this.best, score),
+      ).padStart(6, "0")}</span>`;
+    }
+    const readout = this.mode === "ai" ? `AI · ${this.agent.name} · ${this.lastAction}` : "MANUAL";
+    if (this.shown.action !== readout) {
+      this.shown.action = readout;
+      this.agentEl.textContent = readout;
+    }
+  }
+}

@@ -1,0 +1,100 @@
+/** Tunable numbers for the game, in one place. Units: px and seconds. */
+export const WORLD = { width: 1280, height: 720, groundY: 576 } as const;
+
+/** Size of one art pixel on screen. */
+export const PIXEL = 5;
+
+export const PHYSICS = {
+  scrollSpeed: 300,
+  gravity: 2200,
+  jumpSpeed: 900,
+  step: 1 / 120,
+} as const;
+
+export const PLAYER = {
+  x: 256,
+  hearts: 3,
+  invulnerable: 1.2,
+  attackTime: 0.3,
+  attackCooldown: 0.1,
+  /** Reach of the weapon in front of the player's hitbox. */
+  reach: 80,
+  /** Hitbox inside the 80x80 body sprite. */
+  hitbox: { x: 18, y: 12, w: 46, h: 66 },
+  /** Hat: bottom-centre point on the body sprite. */
+  hatAnchor: { x: 40, y: 24 },
+  /** Weapon: grip pivot on the body sprite (the hand). */
+  handAnchor: { x: 70, y: 48 },
+  weaponRestAngle: 25,
+  weaponSwing: { from: -40, to: 130 },
+} as const;
+
+export const SPAWN = {
+  minGap: 1.2,
+  maxGap: 2.5,
+  weights: { enemy: 0.35, hazard: 0.35, pickup: 0.3 },
+  enemyWalkSpeed: 60,
+} as const;
+
+export const SCORE = { perMetre: 1, metre: 50, coin: 10, gem: 50, enemy: 100 } as const;
+
+export const AGENT = {
+  decisionInterval: 0.25,
+  /** Jump when a hazard's gap is inside this window. */
+  jumpWindow: { min: 5, max: 110 },
+  /** Attack when an enemy's gap is below reach + this lead. */
+  attackLead: 60,
+} as const;
+
+export const HITBOX_SHRINK = 0.8;
+export const RESTART_DELAY = 2;
+
+export interface Theme {
+  name: string;
+  sky: string[];
+  cloud: string;
+  cloudShade: string;
+  mountain: string;
+  mountainShade: string;
+  snow: string;
+  hill: string;
+  hillShade: string;
+  castle: string;
+  castleShade: string;
+  castleLight: string;
+  roof: string;
+  tree: string;
+  treeShade: string;
+  grass: string;
+  grassLight: string;
+  grassDark: string;
+  dirt: string;
+  dirtDark: string;
+  stone: string;
+}
+
+export const THEMES: Record<string, Theme> = {
+  grass: {
+    name: "Grassland",
+    sky: ["#3c7fd0", "#5a9ae0", "#7cb4ec", "#a2cdf2", "#c8e2f4"],
+    cloud: "#ffffff",
+    cloudShade: "#b9d6ee",
+    mountain: "#7d82b8",
+    mountainShade: "#5c5f96",
+    snow: "#eef2ff",
+    hill: "#4f9a4c",
+    hillShade: "#3a7a3e",
+    castle: "#9a96a4",
+    castleShade: "#6e6a78",
+    castleLight: "#c4c0cc",
+    roof: "#b0303a",
+    tree: "#2f7a3a",
+    treeShade: "#1f5a2e",
+    grass: "#5cc04a",
+    grassLight: "#a6e868",
+    grassDark: "#2e7a34",
+    dirt: "#8a5a32",
+    dirtDark: "#5e3a20",
+    stone: "#a89c88",
+  },
+};

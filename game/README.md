@@ -43,15 +43,8 @@ The panel under the game has three cards: **Hat**, **Weapon** and **Treasure** (
 
 ## Live spawn (Summon card)
 
-Type a word, choose a category and press Spawn; presets set the category for you. A placeholder shows at the right edge until the sprite is ready, then the object enters from the right.
+Type anything and press Summon!: it walks in from the right as an enemy (defeated by an attack, costs a heart on touch). The word stays in the field so it can be summoned again. A placeholder shows at the right edge until the sprite is ready. With **Random size**, the enemy is 0.5x to 3x its base height of 90 px (up to 300 px). The last 10 summons are listed under **Recent**; **Ideas** are preset words (pregenerated with `npm run pregen`).
 
-| Category | Behaviour | Size (before/after random factor 0.5x-3x) |
-| --- | --- | --- |
-| enemy | walks towards the player, defeated by an attack, costs a heart on touch | base 90 px, up to 300 px |
-| hazard | must be jumped over, costs a heart on touch; narrowed if needed so a jump always clears it | base 70 px, up to 150 px |
-| pickup | collected on touch, 30 points | 40 to 100 px |
-| scenery | behind the action at half speed, no collision | base 160 px, up to 480 px |
-
-**Zoom 4x** pauses the game and magnifies the area around the last summoned object (or the player) for 2.5 s, to compare the vector sprite with the pixel world.
+**Zoom 4x** pauses the game and magnifies the area around the last summoned enemy (or the player) for 2.5 s, to compare the vector sprite with the pixel world.
 
 Generated SVGs are cached on disk in `cache/`, keyed by a hash of the normalized prompt. The prompt template is set in `config/prompt.json`.

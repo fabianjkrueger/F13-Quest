@@ -358,19 +358,12 @@ body.gallery-page { overflow: auto; }
 }
 .forge.big button:hover { background: #d8404a; }
 .summon-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 9px; }
-.seg { display: flex; }
-.seg button { font-size: 8px; padding: 5px 8px; border-width: 2px; }
-.seg button + button { border-left: 0; }
 .random { display: flex; align-items: center; gap: 4px; cursor: pointer; }
 .list { display: flex; gap: 8px; align-items: baseline; }
 .list-label { font-size: 8px; color: #8a6a3a; width: 48px; flex: none; }
 .list .chips { flex: 1; }
 .recent button { background: #7a1c28; }
 .recent button:hover { background: #9a2c38; }
-.recent button small { font-size: 7px; opacity: 0.75; }
-.recent button.cat-hazard { background: #6e6a78; }
-.recent button.cat-pickup { background: #8a6a12; }
-.recent button.cat-scenery { background: #2e7a34; }
 .recent .empty { font-size: 8px; color: #8a6a3a; }
 
 /* Keep the game large: the panel scrolls when the window is short or narrow. */

@@ -26,18 +26,15 @@
     "apple",
     "golden chalice"
   ],
-  "spawn": {
-    "penguin": "enemy",
-    "dragon": "enemy",
-    "ghost": "enemy",
-    "shark": "enemy",
-    "robot": "enemy",
-    "snowman": "enemy",
-    "teapot": "enemy",
-    "rubber duck": "enemy",
-    "octopus": "enemy",
-    "volcano": "hazard",
-    "cactus": "hazard",
-    "star": "pickup"
-  }
+  "spawn": [
+    "penguin",
+    "dragon",
+    "ghost",
+    "shark",
+    "robot",
+    "snowman",
+    "teapot",
+    "rubber duck",
+    "octopus"
+  ]
 }

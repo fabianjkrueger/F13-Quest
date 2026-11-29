@@ -1,6 +1,5 @@
 /** Customization panel: generate a hat, weapon or treasure from a typed word. */
 import presets from "../config/presets.json";
-import type { Category } from "./agent";
 import type { Game } from "./game";
 import { loadSprite, SpriteUnavailable, type LoadedSprite, type Slot } from "./sprites";
 
@@ -163,25 +162,25 @@ export function buildPanel(root: HTMLElement, game: Game, serverOnline: boolean,
   }
 }
 
-const CATEGORIES: Category[] = ["enemy", "hazard", "pickup", "scenery"];
 const RECENT_KEY = "f13quest.recent";
 const RECENT_MAX = 10;
 
-interface Summoned {
-  word: string;
-  category: Category;
-}
-
-function readRecent(): Summoned[] {
+/** Recent summons, newest first. Older saved entries of other categories are dropped. */
+function readRecent(): string[] {
   try {
-    const list = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]") as Summoned[];
-    return Array.isArray(list) ? list.filter((r) => r && typeof r.word === "string" && CATEGORIES.includes(r.category)) : [];
+    const list = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]") as unknown[];
+    if (!Array.isArray(list)) return [];
+    return list.flatMap((r) => {
+      if (typeof r === "string") return [r];
+      const old = r as { word?: unknown; category?: unknown } | null;
+      return old && typeof old.word === "string" && old.category === "enemy" ? [old.word] : [];
+    });
   } catch {
     return [];
   }
 }
 
-function writeRecent(list: Summoned[]) {
+function writeRecent(list: string[]) {
   try {
     localStorage.setItem(RECENT_KEY, JSON.stringify(list));
   } catch {
@@ -189,50 +188,24 @@ function writeRecent(list: Summoned[]) {
   }
 }
 
-/** Live spawn, enemies first: generate an object from a word and send it into the world. */
+/** Live spawn: generate an enemy from a word and send it into the world. */
 function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>): HTMLElement {
   const card = document.createElement("section");
   card.className = "card summon";
   card.innerHTML = `
     <div class="summon-head"><h2>Summon a Monster</h2><button type="button" class="zoom-btn">Zoom 4x</button></div>
-    <form class="forge big"><input maxlength="80" autocomplete="off" spellcheck="false" placeholder="Type anything: penguin, teapot, cactus..." /><button type="submit">Summon!</button></form>
-    <div class="summon-row">
-      <div class="seg" role="radiogroup" aria-label="Category"></div>
-      <label class="random"><input type="checkbox" checked /> Random size</label>
-    </div>
+    <form class="forge big"><input maxlength="80" autocomplete="off" spellcheck="false" placeholder="Type anything: penguin, teapot, angry toaster..." /><button type="submit">Summon!</button></form>
+    <div class="summon-row"><label class="random"><input type="checkbox" checked /> Random size</label></div>
     <div class="list"><span class="list-label">Recent</span><div class="chips recent"></div></div>
     <div class="list"><span class="list-label">Ideas</span><div class="chips ideas"></div></div>
-    <div class="status">Whatever you type walks in from the right.</div>`;
+    <div class="status">Whatever you type walks in from the right as an enemy.</div>`;
   const form = card.querySelector("form")!;
   const input = form.querySelector("input")!;
-  const seg = card.querySelector<HTMLElement>(".seg")!;
   const randomSize = card.querySelector<HTMLInputElement>(".random input")!;
   const zoom = card.querySelector<HTMLButtonElement>(".zoom-btn")!;
   const recentEl = card.querySelector<HTMLElement>(".recent")!;
   const ideas = card.querySelector<HTMLElement>(".ideas")!;
   const status = card.querySelector<HTMLElement>(".status")!;
-
-  let category: Category = "enemy";
-  const setCategory = (c: Category) => {
-    category = c;
-    seg.querySelectorAll<HTMLButtonElement>("button").forEach((b) => {
-      b.classList.toggle("active", b.dataset.cat === c);
-      b.setAttribute("aria-checked", String(b.dataset.cat === c));
-    });
-  };
-  for (const c of CATEGORIES) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.role = "radio";
-    b.dataset.cat = c;
-    b.textContent = c;
-    b.addEventListener("click", () => {
-      setCategory(c);
-      b.blur();
-    });
-    seg.appendChild(b);
-  }
-  setCategory("enemy");
 
   let recent = readRecent();
   const renderRecent = () => {
@@ -243,30 +216,23 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>)
       empty.textContent = "Your summons appear here.";
       recentEl.appendChild(empty);
     }
-    for (const r of recent) {
+    for (const word of recent) {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = `cat-${r.category}`;
-      b.textContent = r.word;
-      if (r.category !== "enemy") {
-        const tag = document.createElement("small");
-        tag.textContent = ` ${r.category}`;
-        b.appendChild(tag);
-      }
-      b.title = `Summon "${r.word}" again as ${r.category}`;
+      b.textContent = word;
+      b.title = `Summon "${word}" again`;
       b.addEventListener("click", () => {
-        input.value = r.word;
-        setCategory(r.category);
-        void summon(r.word, r.category);
+        input.value = word;
+        void summon(word);
         b.blur();
       });
       recentEl.appendChild(b);
     }
   };
   // New summons go to the front; summoning one that is already listed keeps the order.
-  const remember = (word: string, c: Category) => {
-    if (recent.some((r) => r.word === word && r.category === c)) return;
-    recent = [{ word, category: c }, ...recent].slice(0, RECENT_MAX);
+  const remember = (word: string) => {
+    if (recent.includes(word)) return;
+    recent = [word, ...recent].slice(0, RECENT_MAX);
     writeRecent(recent);
     renderRecent();
   };
@@ -276,19 +242,19 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>)
     zoom.blur();
   });
 
-  const summon = async (word: string, c: Category) => {
+  const summon = async (word: string) => {
     const done = game.addPending(word);
     status.className = "status busy";
-    status.textContent = `Summoning "${word}" as ${c} with F13 Espresso...`;
+    status.textContent = `Summoning "${word}" with F13 Espresso...`;
     try {
       const sprite = await loadSprite(word, "spawn");
-      const factor = game.spawnLive(sprite, c, randomSize.checked);
+      const factor = game.spawnLive(sprite, "enemy", randomSize.checked);
       status.className = "status ok";
-      status.textContent = `"${sprite.word}" summoned as ${c}, ${factor.toFixed(1)}x · ${statText(sprite)}`;
+      status.textContent = `"${sprite.word}" summoned, ${factor.toFixed(1)}x · ${statText(sprite)}`;
       game.showStat(`${sprite.word} · ${statText(sprite)}`);
       cachedWords.add(sprite.word);
       markIdeas();
-      remember(sprite.word, c);
+      remember(sprite.word);
     } catch (err) {
       const reason = err instanceof SpriteUnavailable ? `${err.code}: ${err.message}` : String(err);
       console.info(`Generated sprite for "${word}" not available (${reason}); nothing spawned.`);
@@ -301,16 +267,14 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>)
 
   const markIdeas = () =>
     ideas.querySelectorAll<HTMLButtonElement>("[data-word]").forEach((b) => b.classList.toggle("cached", cachedWords.has(b.dataset.word!)));
-  for (const [word, c] of Object.entries(presets.spawn as Record<string, Category>)) {
+  for (const word of presets.spawn) {
     const b = document.createElement("button");
     b.type = "button";
     b.textContent = word;
     b.dataset.word = word;
-    b.title = `Summon "${word}" as ${c}`;
     b.addEventListener("click", () => {
       input.value = word;
-      setCategory(c);
-      void summon(word, c);
+      void summon(word);
       b.blur();
     });
     ideas.appendChild(b);
@@ -325,7 +289,7 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>)
     const word = input.value.trim();
     if (!word) return;
     input.blur();
-    void summon(word, category);
+    void summon(word);
   });
 
   if (!serverOnline) {

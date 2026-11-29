@@ -1,94 +1,102 @@
 # F13 Quest
 
-An 8-bit medieval side-scroller in the browser. A knight runs through a pixel-art world, played by a rule-based AI or by you. **F13 Espresso** (text prompt in, SVG out) turns typed words into game objects: summoned enemies, hats, weapons, treasure and hearts.
+**Two AIs play the same jump 'n' run game, and you can watch them compete.** One is a hand-written rule-based baseline. The other is **Gemini Decision 1**, Google's decision model, which reads a text description of each situation and picks the next move. Everything in the world the agents face, from monsters to hats to treasure, is generated live from text with **F13 Espresso**.
 
-The world itself (knight, ground, parallax background, built-in enemies, hazards, coins) is pixel art built in code. Every generated item has a built-in pixel sprite that is used when no generated sprite is available, so the game also runs without the server.
+You can also take the controls yourself.
 
-## Quick start
+## What this is and why
 
-Requirements: Node 20 or newer.
+Decision models such as Gemini Decision 1 don't generate text. They score a fixed set of options and return a probability for each one. That makes them a natural fit for agents that must choose an action many times a second. This project puts one in a small, controlled environment and compares it with a simple baseline:
+
+| Player | How it decides | Latency |
+| --- | --- | --- |
+| **Rules** (baseline) | Hand-written: attack enemies in reach, jump hazards at a moment computed from their size and the jump physics, jump for pickups in the air. | local, every 100 ms |
+| **Gemini** | `gemini-decision-1` gets the state as text (nearest object: kind, distance, size, height; on the ground or not; weapon reach) and one `choice` question: `run`, `jump` or `attack`. | 0.2–0.6 s per decision |
+| **Manual** | You: Space to jump, J to attack. | your reflexes |
+
+Both agents play under identical conditions: same physics, same spawner, difficulty rising every 30 s. The HUD shows each Gemini decision with its probability and round-trip time. After every run, a score screen records the score, survival time, level and which player played, and keeps a top 5 per browser.
+
+**What we observed (single runs, not a benchmark):** the baseline typically survives a minute without dying and reaches Level 4 within 90 s. Gemini made about 120 decisions per minute with no failed calls and died about once per minute, reaching Level 2. The gap comes mostly from latency: an answer arrives 60–180 px of movement after the question. The game compensates by describing the state as it will be when the answer arrives.
+
+The environment also lets you stress the agents on purpose: summon any monster by typing its name, at random sizes up to 3.5x.
+
+## F13 Espresso as the art pipeline
+
+The world itself (terrain, parallax background, the knight) is pixel art built in code. Everything you customise or summon is drawn by F13 Espresso from a short text prompt: enemies, hats, weapons, treasure and hearts.
+
+Why it fits a 2D game:
+
+- **Vector output.** Every result is an SVG, so one asset works at any size: the same penguin appears as a 45 px minion or a 340 px boss, and stays sharp under the 4x zoom, next to the blocky pixel world.
+- **One object, no background.** A plain word ("penguin", "frying pan") returns a single centred drawing on a transparent canvas, ready to use as a sprite. Occasional full-size backgrounds are detected and removed automatically.
+- **Small and cacheable.** Results are roughly 1–50 KB, and the same prompt gives the same image, so each one is generated once and served from a disk cache.
+- **Animatable.** SVGs used as images take CSS transforms directly: monsters bob and squash, coins spin, weapons swing around a computed grip point.
+- **Unlimited content.** Any word becomes a playable object, so players customise the game themselves. Even prompts such as "the water cycle" work, and they come back as labelled textbook diagrams.
+
+**As a general approach:** the same pipeline works for any 2D game that draws objects as sprites, such as items, enemies, props, power-ups or icons. You need a sanitising step (we reject scripts and external references and cap the size at 200 KB), a crop to the visible content, and a per-slot sizing rule.
+
+**Limits:**
+- **Single pose:** there are no animation frames or walk cycles, only whole-sprite motion.
+- **Style:** drawings don't match pixel art (a thin outline helps them sit in the scene).
+- **Orientation:** varies (wide weapons are turned upright automatically).
+- **Speed:** a new prompt takes about 10–90 s, so presets are pre-generated.
+
+## Run it
+
+Requirements: **Node 20+** and npm. There is no Python part.
 
 ```bash
 npm install
-cp .env.example .env      # then set ESPRESSO_API_KEY (and GEMINI_API_KEY for the Gemini mode)
-npm run dev               # open http://localhost:5173
+cp .env.example .env
 ```
 
-`npm run dev` starts the API server (port 8787) and Vite (port 5173); Vite forwards `/api` to the server. The API key stays on the server.
+Fill in `.env`:
 
-Optional, before a demo: `npm run pregen` generates every preset word in `config/presets.json` into the cache, so preset buttons respond instantly.
-
-## What you can do
-
-| Where | What |
+| Variable | Needed for |
 | --- | --- |
-| Header | **Manual / Rules / Gemini** control, **theme** (Grass, Lava, Candy, Space), **Sound** on/off, **Gallery** link |
-| Summon a Monster | Type anything and press Enter: it walks in from the right as an enemy. The word stays in the field, so every Enter summons another one (Escape leaves the field). **Random size** makes enemies 0.5x to 3.5x their base size. **Recent** keeps your last 10 typed summons, **Ideas** and **Theme** hold preset words. **Auto-summon from cache** (on/off) sends a random already generated monster (from Ideas, theme ideas and Recent) every 3 to 6 s, without new generation. **Zoom** pauses and magnifies the last summoned enemy on screen (centred, up to 4x) next to the pixel world. |
-| Hat | Generate a hat that sits on the knight's head |
-| Weapon | Generate a weapon; the **Size** slider (50% to 600%) scales it and its reach |
-| Treasure | Generate the sprite used for coins; the **Heart** part sets the look of heart pickups, and **Spawn heart** drops one in |
+| `ESPRESSO_API_KEY` | generating sprites with F13 Espresso (key valid for 48 h) |
+| `GEMINI_API_KEY` | the Gemini player (Google AI Studio key; the free tier allows 200 requests/min) |
 
-Each card shows the generation time and SVG size ("Generated with F13 Espresso · 31.2 s, 5.3 KB"); `*` marks presets that are already cached. **Default** brings back the built-in pixel sprite. Choices are remembered in the browser.
+Both are optional. Without them, the game runs with built-in sprites and the Rules player. Keys stay on the local server and are never sent to the browser.
 
-Game rules: three hearts; enemies and hazards cost one on touch; attacks defeat enemies; coins, gems and hearts are collected by touching them. Every 30 seconds the level goes up (more enemies and hazards, faster enemies). After the last heart, a brief score screen shows the run (score, time, level, who played, enemies slain, treasures, hearts) and the top 5 runs in this browser. Manual keys: Space or Up to jump, J or Right Ctrl to attack.
+```bash
+npm run pregen   # optional: generate all preset words into the cache (instant buttons later)
+npm run dev      # server + game, open http://localhost:5173
+```
 
-### Who plays: Rules or Gemini
-
-- **Rules** is a small rule-based agent (`src/agent.ts`): it attacks enemies in reach, jumps over hazards at a moment computed from their size and the jump physics, and jumps for pickups in the air. It decides every 100 ms, locally.
-- **Gemini** asks **Gemini Decision 1** (Google's Gemini Decisions API, model `gemini-decision-1`) through the server route `/api/decide`. The game state (nearest object: kind, distance, size, height; on the ground or in the air; weapon reach) is sent as a short text with one `choice` question whose options are `run`, `jump` and `attack`, each with a description of when it fits. The model returns the chosen option and a probability for each option.
-  - Requests never block the game: one at a time, at least 0.35 s apart (at most about 171 per minute; the free tier allows 200), applied when the answer arrives. The state is predicted ahead by the measured round trip (about 0.2 to 0.6 s), so the answer matches where things are when it lands.
-  - No request is sent while nothing is within 600 px ahead (the knight keeps running).
-  - When a request fails, takes longer than 800 ms, or the rate limit is reached (free tier: 200 requests per minute), the rule-based agent decides that moment; the HUD shows "rules: fallback" or "rules: rate limited". After a rate-limit answer the server pauses requests for the time Google returns.
-  - The HUD shows the chosen action, its probability, the round-trip time, the number of calls and fallbacks.
-  - Needs `GEMINI_API_KEY` (Google AI Studio) in `.env`; without it the Gemini button stays disabled.
-
-## Demo script (about 3 minutes)
-
-1. **Open the game** in Rules mode. The knight plays by itself in a pixel world built in code. Switch to **Gemini**: now Gemini Decision 1 chooses every move; the HUD shows its choice, probability and response time.
-2. **Hat**: click `wizard hat`. A generated SVG hat appears on the pixel knight; the HUD shows generation time and size.
-3. **Weapon**: click `astronaut`, then drag **Size** to about 300%. The knight now attacks with a giant astronaut.
-4. **Summon live**: ask the audience for a word, type it in **Summon a Monster** and press Enter. A `?` placeholder waits at the right edge while F13 generates it (new words take roughly 10 to 90 s), then it walks in as an enemy.
-5. While it generates, click a few **Ideas** (`penguin`, `the water cycle`, `the Brandenburg Gate`) and press Enter on a word several times to send a crowd.
-6. **Zoom**: the vector enemy stays sharp next to the blocky pixel trees.
-7. **Theme**: switch to **Space** and summon `alien` from the Theme row, or **Lava** with `fire demon`.
-8. **Treasure**: click `bitcoin`; coins become bitcoins. **Spawn heart** drops a heart the AI collects.
-9. **Gallery** (header link): every generated sprite with its prompt, time and size.
-
-## Commands
-
-| Command | What it does |
+| Command | Purpose |
 | --- | --- |
-| `npm run dev` | API server and Vite together |
-| `npm run dev:web` | Vite only: built-in sprites, no generation |
-| `npm run pregen` | Generate all preset words into the cache (skips cached ones) |
-| `npm run smoke` | Generate a set of test prompts with several templates and write `out/contact-sheet.html` |
-| `npm test` | Unit tests (SVG normalizer, rule-based agent, input check) |
-| `npm run typecheck` / `npm run build` | Type check / production build |
+| `npm run dev` | API server (port 8787) and Vite (port 5173) |
+| `npm run pregen` | Generate every preset in `config/presets.json`; skips cached ones |
+| `npm test` | Unit tests: SVG normaliser, rule-based agent, input check |
+| `npm run build` | Type check and production build |
 
-## How generation works
+## Using it
 
-1. The browser asks `GET /api/sprite?word=...`.
-2. The server (`server/`) returns the SVG from the disk cache (`cache/`, keyed by a hash of the normalized prompt) or calls F13 Espresso (`POST /chat/completions`, model `espresso`). Requests are rate-limited to 2 in flight, 600 ms apart, with retries on 429, 502 and 504 and a 120 s timeout. The prompt template is in `config/prompt.json` (the plain word).
-3. `src/normalize.ts` rejects empty, oversized (over 200 KB) or unsafe SVGs (script, foreignObject, event handlers, external references) and removes a full-size background rectangle.
-4. `src/sprites.ts` crops the SVG to its visible pixels, turns wide weapons upright (right end becomes the grip) and scales it to its slot. Generated SVGs are only used as `<img>` sources.
+- **Header:** Manual / Rules / Gemini, four themes (grass, lava, candy, space), sound, gallery of all generated sprites.
+- **Summon a Monster:** type anything and press Enter; it walks in as an enemy. Each Enter sends another. You can turn on random size or auto-summon from the cache, or zoom in on the last summoned enemy.
+- **Hat, Weapon, Treasure:** generate items for the knight. Weapon size has a slider, and the reach scales with it. Treasure replaces the coins and also sets the look of the heart pickups.
 
-When F13 returns an error (for example `generation_failed`) the card says the word is not available, the current sprite stays in place, and the reason is logged to the browser console. Clicking again sends a new request.
+Short demo:
+1. Start in **Rules**, then switch to **Gemini**: watch the HUD for each decision and its probability.
+2. Summon a word from the audience, then click a few Ideas.
+3. Press **Zoom**: the vector monster stays sharp next to the pixel trees.
+4. Give the knight a hat and a giant weapon.
+5. Compare the players on the score screen.
 
-## Project layout
+## How it works
 
 ```
-config/       prompt template, preset words
-server/       Express API: Espresso client, disk cache, Gemini Decisions client, routes
-scripts/      pregen and smoke-test scripts
-src/          game client
-  config.ts     tunable numbers (physics, spawning, sizes, themes)
-  art.ts        built-in pixel sprites (palette + rows of characters)
-  backdrop.ts   parallax layers and ground per theme
-  game.ts       loop, physics, spawner, collisions, rendering
-  agent.ts      rule-based agent
-  panel.ts      Summon / Hat / Weapon / Treasure cards
-  sprites.ts    generated-sprite loader
-  normalize.ts  SVG checks, background removal, cropping
-  sound.ts      synthesized sound effects
-docs/         F13 Espresso API reference, original build plan
+browser ── /api/sprite ──▶ server ── cache? ──▶ F13 Espresso   (prompt → SVG)
+        ── /api/decide ──▶ server ───────────▶ Gemini Decision 1   (state → run | jump | attack)
+```
+
+- **Sprites:** the server checks the disk cache, otherwise calls Espresso (at most 2 in flight, retries on 429/502/504). The SVG is validated and background-stripped (`src/normalize.ts`), then cropped, oriented and sized in the browser (`src/sprites.ts`). Generated SVGs are only ever used as `<img>` sources.
+- **Decisions:** one request at a time, at least 0.35 s apart, never blocking the game loop. If a call fails, takes over 800 ms or hits the rate limit, the baseline decides that moment and the HUD says so.
+
+```
+config/   prompt template and preset words
+server/   Express API: Espresso client, disk cache, Gemini Decisions client
+src/      game: loop and physics (game.ts), agents (agent.ts), pixel art (art.ts, backdrop.ts),
+          panel UI (panel.ts), sprite pipeline (sprites.ts, normalize.ts), sound (sound.ts)
+docs/     F13 Espresso API reference, original build plan
 ```

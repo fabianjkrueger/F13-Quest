@@ -112,7 +112,15 @@ src/      game: loop and physics (game.ts), agents (agent.ts), pixel art (art.ts
 docs/     F13 Espresso API reference, original build plan
 ```
 
+## Track: F13 challenge
+
+Built for the F13 challenge at the Big Berlin Hack: the most creative use of the F13 Espresso model. Espresso is the asset pipeline of the game. Typed words become summoned monsters, hats, weapons, treasure and hearts, generated live as SVG, sized from 45 px minions to 340 px bosses, and animated in a pixel-art world (details in [F13 Espresso as the art pipeline](#f13-espresso-as-the-art-pipeline)).
+
 ## Technology Partners
+
+### Google DeepMind
+
+**Gemini Decision 1** (`gemini-decision-1`, Gemini Decisions API) is the decision model under evaluation. In the Gemini mode it chooses every move of the knight (`run`, `jump` or `attack`) from a text description of the game state, with a probability for each option. Its runs are compared against the rule-based baseline (see [Setup](#setup)).
 
 ### Aikido Security
 

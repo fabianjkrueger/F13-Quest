@@ -7,7 +7,7 @@ import { Game, type Mode, type RemoteDecision } from "./game";
 import { buildPanel } from "./panel";
 import { setMuted, unlockAudio } from "./sound";
 import { setupLogin } from "./login";
-import { heartLostLine, levelLine, milestoneLine, quip } from "./lines";
+import { heartGainedLine, heartLostLine, levelLine, milestoneLine, quip } from "./lines";
 import { say } from "./voice";
 
 const stage = document.querySelector<HTMLElement>("#stage")!;
@@ -128,6 +128,7 @@ function enableVoice() {
   game.onLevelStart = (level, previous) => void say(levelLine(level, previous), show);
   game.onSlainMilestone = (names) => void say(milestoneLine(names), show, true);
   game.onHeartLost = (heartsLeft) => void say(heartLostLine(heartsLeft), show, true);
+  game.onHeartGained = (hearts) => void say(heartGainedLine(hearts >= 3), show, true);
   const sayBtn = document.querySelector<HTMLButtonElement>("#say")!;
   sayBtn.hidden = false;
   sayBtn.addEventListener("click", () => {

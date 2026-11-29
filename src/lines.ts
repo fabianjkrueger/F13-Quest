@@ -110,6 +110,31 @@ export function levelLine(level: number, previous: LevelStats | null): string {
   return `${opener} ${verdict} ${pick("level-closer", LEVEL_CLOSERS)}`;
 }
 
+/** When the knight gains a heart; `full` when he is back to all hearts. */
+export function heartGainedLine(full: boolean): string {
+  startLine();
+  if (full) {
+    return pick("heart-full", [
+      "Good as new!",
+      "Fully healed! Bring it on!",
+      "Back to full strength!",
+      "All hearts restored. Who's next?",
+      "I feel like a new knight!",
+      "Fresh as a spring morning!",
+    ]);
+  }
+  return pick("heart-gain", [
+    "Ah, that's better!",
+    "A heart! Just what I needed.",
+    "Much better, thank you!",
+    "Health restored, spirits high!",
+    "Mmm, tastes like victory.",
+    "That hit the spot!",
+    "Another chance. I'll take it!",
+    "Patched up and ready!",
+  ]);
+}
+
 /** When the knight loses a heart; `heartsLeft` 0 means the run is over. */
 export function heartLostLine(heartsLeft: number): string {
   startLine();

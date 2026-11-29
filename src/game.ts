@@ -155,6 +155,8 @@ export class Game {
   onLevelStart: ((level: number, previous: LevelStats | null) => void) | null = null;
   /** Called with the finished run's result when the score screen opens. */
   onRunEnd: ((entry: { score: number; time: number; level: number; player: "Manual" | "Rules" | "Gemini" }) => void) | null = null;
+  /** Called when the knight gains a heart, with the hearts he now has. */
+  onHeartGained: ((hearts: number) => void) | null = null;
   /** Called when the knight loses a heart, with the hearts left (0 = the run is over). */
   onHeartLost: ((heartsLeft: number) => void) | null = null;
   /** Called after every 10 monsters slain, with the names of those ten. */
@@ -492,7 +494,10 @@ export class Game {
       }
       if (!overlaps(p, b)) continue;
       if (e.category === "pickup") {
-        if (e.heal) this.hearts = Math.min(PLAYER.hearts, this.hearts + 1);
+        if (e.heal && this.hearts < PLAYER.hearts) {
+          this.hearts += 1;
+          this.onHeartGained?.(this.hearts);
+        }
         this.finish(e, "collected", e.heal ? "+1 LIFE" : `+${e.score}`);
       } else if ((e.category === "enemy" || e.category === "hazard") && this.invulnerable <= 0) {
         if (import.meta.env.DEV) {

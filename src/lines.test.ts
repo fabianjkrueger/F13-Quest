@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { heartLostLine, levelLine, milestoneLine, plural, shortName } from "./lines";
+import { heartGainedLine, heartLostLine, levelLine, milestoneLine, plural, shortName } from "./lines";
 
 describe("shortName", () => {
   it("uses the preset label", () => {
@@ -64,5 +64,12 @@ describe("cooldown", () => {
   it("does not repeat a greeting within 10 lines", () => {
     const said = Array.from({ length: 60 }, () => levelLine(1, null));
     for (let i = 0; i < said.length; i++) expect(said.slice(Math.max(0, i - 10), i)).not.toContain(said[i]);
+  });
+});
+
+describe("heartGainedLine", () => {
+  it("has lines for a partial and a full recovery", () => {
+    expect(heartGainedLine(false).length).toBeGreaterThan(2);
+    expect(heartGainedLine(true).length).toBeGreaterThan(2);
   });
 });

@@ -2,7 +2,7 @@
 
 **A small testbed for one question: can a general-purpose decision model, given only a text description of the situation, control a real-time game agent as well as a hand-written rule set?**
 
-F13 Quest is a jump 'n' run game with two interchangeable agents. A rule-based **baseline** and **Gemini Decision 1**, Google's decision model, play it in separate runs, one after the other, in the same environment. You can switch the agent at any time, or take the controls yourself. Every object the agents face, from monsters to hats to treasure, is generated from text with **F13 Espresso**. The knight talks, too: with **Gradium** voice, he cheers at every start, groans at every lost heart, comments on each level, celebrates every 10th monster slain (naming the most common kind), and speaks on demand with the "Say something!" button.
+F13 Quest is a jump 'n' run game with two interchangeable agents. A rule-based **baseline** and **Gemini Decision 1**, Google's decision model, play it in separate runs, one after the other, in the same environment. You can switch the agent at any time, or take the controls yourself. Every object the agents face, from monsters to hats to treasure, is generated from text with **F13 Espresso**. The knight talks, too: with **Gradium** voice, he cheers at every start, groans at every lost heart, rejoices at every heart regained, comments on each level, celebrates every 10th monster slain (naming the most common kind), and speaks on demand with the "Say something!" button.
 
 ## Setup
 
@@ -124,7 +124,7 @@ docs/     F13 Espresso API reference, original build plan
 | Security | **Aikido Zen** (`@aikidosec/firewall`) runtime firewall, strict CSP, rate limits |
 | Client | TypeScript, Vite, DOM and CSS transforms (no game engine), Web Audio API, bundled pixel fonts |
 | Server | Node.js, Express 5, a disk cache for sprites and voice lines |
-| Tooling | Vitest (44 unit tests), tsx, concurrently, dotenv |
+| Tooling | Vitest (45 unit tests), tsx, concurrently, dotenv |
 
 **Technical documentation for evaluation:** [docs/TECHNICAL.md](docs/TECHNICAL.md). It covers the architecture, game model, both agents (including the exact Gemini request and the latency compensation), the sprite and voice pipelines, the full server API, security, configuration, testing and known limitations. The F13 Espresso API reference is in [docs/f13-espresso-api.pdf](docs/f13-espresso-api.pdf).
 
@@ -144,7 +144,7 @@ Built for the F13 challenge at the Big Berlin Hack: the most creative use of the
 - at every run start ("Who dares stand in my way?")
 - at every level start, with a verdict on the previous level ("Level 3, here I come! A clean sweep! Onward!")
 - after every ten monsters, naming the most common one ("Who let the goblins out?")
-- at every lost heart ("Tis but a scratch!", "Avenge me!")
+- at every lost heart ("Tis but a scratch!", "Avenge me!") and every heart regained ("Good as new!")
 - on demand, with the **Say something!** button
 
 There are well over a hundred line variants, in `src/lines.ts`. A line doesn't come back until at least 10 other lines have been spoken.

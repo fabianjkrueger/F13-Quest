@@ -12,7 +12,7 @@ cp .env.example .env   # set ESPRESSO_API_KEY (the repo-root .env is also read)
 
 ## Playing
 
-- **AI** mode (default): a rule-based agent jumps over hazards, attacks enemies and jumps for coins in the air. It decides every 250 ms from the nearest object ahead.
+- **AI** mode (default): a rule-based agent jumps over hazards, attacks enemies and jumps for coins in the air. It decides every 100 ms from the nearest object ahead (a close enemy or hazard takes priority over a pickup). The jump moment is computed from the hazard's height and width and the jump physics.
 - Floating platforms (one-way: land on them from above) carry coins, sometimes with a hazard underneath.
 - Every 30 seconds the level goes up: shorter gaps between objects, fewer pickups, faster enemies.
 - **Manual** mode: Space or Up to jump, J or Right Ctrl to attack.
@@ -40,5 +40,18 @@ The panel under the game has three cards: **Hat**, **Weapon** and **Treasure** (
 - When a sprite is not available, the current sprite stays in place; the reason is logged to the console.
 - Cached `gold coin` and `gem` sprites replace the built-in pickups at start.
 - `/gallery.html` lists all cached sprites with a delete button.
+
+## Live spawn (Summon card)
+
+Type a word, choose a category and press Spawn; presets set the category for you. A placeholder shows at the right edge until the sprite is ready, then the object enters from the right.
+
+| Category | Behaviour | Size (before/after random factor 0.5x-3x) |
+| --- | --- | --- |
+| enemy | walks towards the player, defeated by an attack, costs a heart on touch | base 90 px, up to 300 px |
+| hazard | must be jumped over, costs a heart on touch; narrowed if needed so a jump always clears it | base 70 px, up to 150 px |
+| pickup | collected on touch, 30 points | 40 to 100 px |
+| scenery | behind the action at half speed, no collision | base 160 px, up to 480 px |
+
+**Zoom 4x** pauses the game and magnifies the area around the last summoned object (or the player) for 2.5 s, to compare the vector sprite with the pixel world.
 
 Generated SVGs are cached on disk in `cache/`, keyed by a hash of the normalized prompt. The prompt template is set in `config/prompt.json`.

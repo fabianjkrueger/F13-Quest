@@ -1,10 +1,11 @@
 /** The game: fixed-timestep loop, player physics, spawner, collisions and DOM rendering. */
-import { ruleAgent, type Action, type Agent, type AgentState, type Category } from "./agent";
+import { clearance, ruleAgent, type Action, type Agent, type AgentState, type Category } from "./agent";
 import { platformSprite, SWORD_GRIP, type Art } from "./art";
 import { buildLayers, skyGradient, type Layer } from "./backdrop";
 import {
   AGENT,
   DIFFICULTY,
+  LIVE,
   HITBOX_SHRINK,
   PHYSICS,
   PIXEL,
@@ -45,6 +46,8 @@ interface Entity {
   h: number;
   /** Extra speed towards the player (enemies walk). */
   walk: number;
+  /** Fraction of the scroll speed (scenery moves slower). */
+  speed: number;
   score: number;
   el: HTMLElement;
   done: boolean;
@@ -87,6 +90,11 @@ export class Game {
 
   private layers: { layer: Layer; el: HTMLElement }[] = [];
   private entitiesEl: HTMLElement;
+  private sceneryEl: HTMLElement;
+  private cameraEl: HTMLElement;
+  private pendingEl: HTMLElement;
+  private paused = false;
+  private lastLive: Entity | null = null;
   private playerEl: HTMLElement;
   private rigEl: HTMLElement;
   private weaponEl: HTMLElement;
@@ -131,7 +139,8 @@ export class Game {
     world.style.width = `${WORLD.width}px`;
     world.style.height = `${WORLD.height}px`;
 
-    const layerRoot = el("div", "layers", world);
+    this.cameraEl = el("div", "camera", world);
+    const layerRoot = el("div", "layers", this.cameraEl);
     for (const layer of buildLayers(theme)) {
       const e = el("div", "layer", layerRoot);
       e.style.top = `${layer.top}px`;
@@ -142,9 +151,10 @@ export class Game {
     }
     world.style.background = skyGradient(theme);
 
-    this.entitiesEl = el("div", "entities", world);
+    this.sceneryEl = el("div", "entities scenery", this.cameraEl);
+    this.entitiesEl = el("div", "entities", this.cameraEl);
 
-    this.playerEl = el("div", "player", world);
+    this.playerEl = el("div", "player", this.cameraEl);
     this.playerEl.style.left = `${PLAYER.x}px`;
     this.rigEl = el("div", "rig running", this.playerEl);
     img(art.knight.url, art.knight.w, art.knight.h, "body", this.rigEl);
@@ -159,6 +169,7 @@ export class Game {
     const hud = el("div", "hud", world);
     this.heartsEl = el("div", "hearts", hud);
     this.agentEl = el("div", "agent-readout", hud);
+    this.pendingEl = el("div", "pending", world);
     this.statEl = el("div", "stat", world);
     this.statEl.hidden = true;
     this.scoreEl = el("div", "score", hud);
@@ -192,7 +203,7 @@ export class Game {
     const frame = (now: number) => {
       const dt = Math.min(0.1, (now - (this.last || now)) / 1000);
       this.last = now;
-      this.acc += dt;
+      this.acc = this.paused ? 0 : this.acc + dt;
       while (this.acc >= PHYSICS.step) {
         this.update(PHYSICS.step);
         this.acc -= PHYSICS.step;
@@ -280,25 +291,27 @@ export class Game {
     return { x: e.x + (e.w - w) / 2, y: e.y + (e.h - h) / 2, w, h };
   }
 
-  /** The state the decision model sees: the nearest object ahead. */
+  /** The state the decision model sees: the nearest object ahead (a close threat wins over a pickup). */
   agentState(): AgentState {
     const p = this.playerBox();
     let nearest: AgentState["nearest"] = null;
+    let threat: AgentState["nearest"] = null;
     for (const e of this.entities) {
       if (e.done || e.category === "scenery" || e.category === "platform") continue;
       const b = this.hitbox(e);
       if (b.x + b.w < p.x) continue;
       const distance = Math.round(b.x - (p.x + p.w));
-      if (!nearest || distance < nearest.distance) {
-        nearest = {
-          category: e.category,
-          distance,
-          width: Math.round(b.w),
-          height: Math.round(b.h),
-          elevation: Math.round(WORLD.groundY - (b.y + b.h) - this.py),
-        };
-      }
+      const candidate = {
+        category: e.category,
+        distance,
+        width: Math.round(b.w),
+        height: Math.round(b.h),
+        elevation: Math.round(WORLD.groundY - (b.y + b.h) - this.py),
+      };
+      if (!nearest || distance < nearest.distance) nearest = candidate;
+      if (e.category !== "pickup" && (!threat || distance < threat.distance)) threat = candidate;
     }
+    if (threat && threat.distance <= AGENT.threatFocus) nearest = threat;
     return { onGround: this.onGround, nearest };
   }
 
@@ -375,10 +388,10 @@ export class Game {
 
     // entities
     const p = this.playerBox();
-    const reach: Box = { x: p.x, y: p.y - 30, w: p.w + PLAYER.reach, h: p.h + 40 };
+    const reach: Box = { x: p.x, y: p.y - PLAYER.reachAbove, w: p.w + PLAYER.reach, h: p.h + PLAYER.reachAbove + PLAYER.reachBelow };
     for (const e of this.entities) {
       if (e.done) continue;
-      e.x -= (PHYSICS.scrollSpeed + e.walk) * dt;
+      e.x -= (PHYSICS.scrollSpeed * e.speed + e.walk) * dt;
       if (e.category === "platform") continue;
       const b = this.hitbox(e);
       if (e.category === "enemy" && this.attackT >= 0 && overlaps(reach, b)) {
@@ -389,6 +402,9 @@ export class Game {
       if (e.category === "pickup") {
         this.finish(e, "collected", `+${e.score}`);
       } else if ((e.category === "enemy" || e.category === "hazard") && this.invulnerable <= 0) {
+        if (import.meta.env.DEV) {
+          console.debug(`hit: ${e.category} ${Math.round(e.w)}x${Math.round(e.h)}${e.el.classList.contains("live") ? " live" : ""}, py=${Math.round(this.py)}, attack=${this.attackT >= 0}, action=${this.lastAction}`);
+        }
         this.damage();
       }
     }
@@ -442,6 +458,7 @@ export class Game {
       w: sprite.w,
       h: sprite.h,
       walk: 0,
+      speed: 1,
       score: 0,
       el: wrap,
       done: false,
@@ -464,11 +481,88 @@ export class Game {
       y: WORLD.groundY - sprite.h - lift,
       w: sprite.w,
       h: sprite.h,
-      walk: item.category === "enemy" ? SPAWN.enemyWalkSpeed + DIFFICULTY.walkSpeedPerLevel * (this.level - 1) : 0,
+      walk: item.category === "enemy" ? this.walkSpeed() : 0,
+      speed: 1,
       score: item.score,
       el: wrap,
       done: false,
     });
+  }
+
+  private walkSpeed() {
+    return SPAWN.enemyWalkSpeed + DIFFICULTY.walkSpeedPerLevel * (this.level - 1);
+  }
+
+  /** Shows a placeholder at the right edge while a live object is generated; call the result to remove it. */
+  addPending(word: string): () => void {
+    const p = el("div", "pending-item", this.pendingEl);
+    img(this.art.question.url, this.art.question.w, this.art.question.h, "", p);
+    const label = el("span", "", p);
+    label.textContent = word;
+    return () => p.remove();
+  }
+
+  /**
+   * Spawns a generated object at the right edge. Its size follows the category
+   * rules, optionally multiplied by a random factor. Returns the factor used.
+   */
+  spawnLive(sprite: LoadedSprite, category: Category, randomSize: boolean): number {
+    const rule = LIVE[category];
+    const factor = randomSize ? rand(LIVE.sizeFactor.min, LIVE.sizeFactor.max) : 1;
+    const aspect = sprite.w / sprite.h;
+    let h = rule.base * factor;
+    h = Math.min(h, rule.maxH, rule.maxW / aspect);
+    h = Math.max(h, Math.min(rule.minH, rule.maxW / aspect));
+    let w = h * aspect;
+    if (category === "hazard") {
+      // Keep every hazard jumpable: shrink until the jump clears its hitbox with room to spare.
+      const fits = () => clearance(h * (1 + HITBOX_SHRINK) / 2) - w * HITBOX_SHRINK - PLAYER.hitbox.w >= AGENT.hazardSlack;
+      for (let i = 0; i < 60 && !fits(); i++) {
+        h *= 0.95;
+        w *= 0.95;
+      }
+    }
+
+    const lift = category === "pickup" ? pick([0, 60, 120]) : 0;
+    const wrap = el("div", `ent cat-${category} live`, category === "scenery" ? this.sceneryEl : this.entitiesEl);
+    img(sprite.url, Math.round(w), Math.round(h), `sprite anim-${category} f13`, wrap);
+    const e: Entity = {
+      category,
+      x: WORLD.width + 20,
+      // Scenery sits slightly into the ground so it does not look like it floats.
+      y: WORLD.groundY - h - lift + (category === "scenery" ? h * 0.04 : 0),
+      w,
+      h,
+      walk: category === "enemy" ? this.walkSpeed() : 0,
+      speed: category === "scenery" ? LIVE.scenerySpeed : 1,
+      score: category === "enemy" ? Math.round(SCORE.enemy * Math.max(1, h / rule.base)) : category === "pickup" ? LIVE.pickupScore : 0,
+      el: wrap,
+      done: false,
+    };
+    this.entities.push(e);
+    this.lastLive = e;
+    this.spawnTimer = Math.max(this.spawnTimer, LIVE.spawnerPause);
+    return h / rule.base;
+  }
+
+  /** Pauses the game and magnifies the scene around the last live object (or the player), then resumes. */
+  zoom() {
+    if (this.paused || this.deadTimer > 0) return;
+    const live = this.lastLive && !this.lastLive.done && this.entities.includes(this.lastLive) ? this.lastLive : null;
+    const inView = live && live.x < WORLD.width && live.x + live.w > 0;
+    const fx = inView ? live.x + live.w / 2 : PLAYER.x + 40;
+    const fy = inView ? live.y + live.h / 2 : WORLD.groundY - this.py - 40;
+    this.paused = true;
+    this.cameraEl.style.transformOrigin = `${fx}px ${fy}px`;
+    this.cameraEl.classList.add("zoomed");
+    this.cameraEl.style.transform = `scale(${LIVE.zoom.scale})`;
+    setTimeout(() => {
+      this.cameraEl.style.transform = "";
+      setTimeout(() => {
+        this.cameraEl.classList.remove("zoomed");
+        this.paused = false;
+      }, 450);
+    }, LIVE.zoom.hold * 1000);
   }
 
   private showBanner(text: string) {
@@ -510,6 +604,8 @@ export class Game {
   private reset() {
     for (const e of this.entities) e.el.remove();
     this.entitiesEl.replaceChildren();
+    this.sceneryEl.replaceChildren();
+    this.lastLive = null;
     this.entities = [];
     this.distance = 0;
     this.bonus = 0;

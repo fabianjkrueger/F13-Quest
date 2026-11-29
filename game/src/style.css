@@ -122,12 +122,15 @@ button.active {
   border: 3px solid var(--ink);
 }
 
-.ent { position: absolute; left: 0; top: 0; will-change: transform; }
+.camera { position: absolute; inset: 0; transition: transform 0.45s ease-in-out; }
+.ent { position: absolute; left: 0; top: 0; }
 .ent .sprite { transform-origin: 50% 100%; }
 
 /* whole-sprite animations per category */
 .anim-enemy { animation: squash 0.5s steps(2) infinite; }
 .anim-pickup { animation: coin-spin 0.9s steps(6) infinite; }
+.anim-enemy.f13 { animation: bob-squash 0.6s ease-in-out infinite; }
+.anim-scenery { transform-origin: 50% 100%; animation: sway 3s ease-in-out infinite; }
 .anim-hazard.campfire { animation: flicker 0.3s steps(2) infinite; }
 
 .ent.defeated .sprite { animation: defeat 0.5s ease-out forwards; }
@@ -156,6 +159,12 @@ button.active {
   33% { transform: translateY(-5px) scaleX(0.35); }
   66% { transform: translateY(-5px) scaleX(-1); }
 }
+@keyframes bob-squash {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  40% { transform: translateY(-6%) scale(0.96, 1.04); }
+  80% { transform: translateY(0) scale(1.06, 0.94); }
+}
+@keyframes sway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
 @keyframes flicker { 0% { transform: scaleY(1); } 50% { transform: scaleY(1.08); } }
 @keyframes defeat {
   to { transform: translate(60px, -120px) rotate(200deg); opacity: 0; }
@@ -306,3 +315,35 @@ body.gallery-page { overflow: auto; }
 }
 .tile figcaption { display: flex; flex-direction: column; gap: 6px; font-size: 9px; }
 .tile button { font-size: 8px; padding: 5px; }
+
+/* ---- live spawn ---- */
+.pending {
+  position: absolute;
+  right: 24px;
+  top: 250px;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+.pending-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: #fff;
+  text-shadow: 2px 2px 0 var(--ink);
+  animation: placeholder-bounce 0.5s steps(2) infinite;
+}
+.summon-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 9px; }
+.summon-row select {
+  font: inherit;
+  padding: 6px;
+  border: 3px solid var(--ink);
+  background: #fffaf0;
+  color: var(--ink);
+}
+.summon-row label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+.zoom-btn { margin-left: auto; }

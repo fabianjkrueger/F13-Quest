@@ -17,8 +17,10 @@ export const PLAYER = {
   invulnerable: 1.2,
   attackTime: 0.3,
   attackCooldown: 0.1,
-  /** Reach of the weapon in front of the player's hitbox. */
+  /** Reach of the weapon in front of the player's hitbox, and how far the swing arc extends above and below it. */
   reach: 80,
+  reachAbove: 30,
+  reachBelow: 60,
   /** Hitbox inside the 80x80 body sprite. */
   hitbox: { x: 18, y: 12, w: 46, h: 66 },
   /** Hat: bottom-centre point on the body sprite. */
@@ -54,9 +56,13 @@ export const DIFFICULTY = {
 export const SCORE = { perMetre: 1, metre: 50, coin: 10, gem: 50, enemy: 100 } as const;
 
 export const AGENT = {
-  decisionInterval: 0.25,
-  /** Jump when a hazard's gap is inside this window. */
-  jumpWindow: { min: 5, max: 110 },
+  decisionInterval: 0.1,
+  /** Safety margin (px) at both ends of the computed jump window. */
+  jumpMargin: 6,
+  /** Summoned hazards are narrowed until a jump clears them with at least this much room (px). */
+  hazardSlack: 30,
+  /** A threat closer than this is reported as "nearest" even when a pickup is closer. */
+  threatFocus: 160,
   /** Attack when an enemy's gap is below reach + this lead. */
   attackLead: 60,
   /** Jump for pickups whose bottom is higher than this above the player's feet... */
@@ -123,6 +129,25 @@ export const SLOTS = {
   hat: { w: 72, maxW: 84, maxH: 72 },
   weapon: { h: 96, maxW: 56, maxH: 96 },
   pickup: { h: 44, maxW: 48, maxH: 48 },
+  /** Live-spawned objects are loaded at this height, then resized per category (see LIVE). */
+  spawn: { h: 100, maxW: 1000, maxH: 100 },
+} as const;
+
+/**
+ * Live-spawned objects: base height per category, multiplied by a random factor
+ * (0.5x to 3x) when "random size" is on, then clamped to the category's limits.
+ */
+export const LIVE = {
+  sizeFactor: { min: 0.5, max: 3 },
+  enemy: { base: 90, minH: 40, maxH: 300, maxW: 300 },
+  hazard: { base: 70, minH: 30, maxH: 150, maxW: 120 },
+  pickup: { base: 56, minH: 40, maxH: 100, maxW: 100 },
+  scenery: { base: 160, minH: 60, maxH: 480, maxW: 640 },
+  scenerySpeed: 0.5,
+  pickupScore: 30,
+  /** Pause the built-in spawner for this long after a live object appears. */
+  spawnerPause: 0.9,
+  zoom: { scale: 4, hold: 2.5 },
 } as const;
 /** A weapon wider than this ratio is turned upright (its right end becomes the grip). */
 export const WEAPON_ROTATE_RATIO = 1.3;

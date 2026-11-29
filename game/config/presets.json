@@ -1,5 +1,40 @@
 {
-  "hat": ["wizard hat", "crown", "pirate hat", "viking helmet", "cowboy hat", "top hat", "jester hat", "chef hat"],
-  "weapon": ["sword", "axe", "magic wand", "mace", "trident", "frying pan", "broom"],
-  "pickup": ["gold coin", "gem", "diamond", "ruby", "apple", "golden chalice"]
+  "hat": [
+    "wizard hat",
+    "crown",
+    "pirate hat",
+    "viking helmet",
+    "cowboy hat",
+    "top hat",
+    "jester hat",
+    "chef hat"
+  ],
+  "weapon": [
+    "sword",
+    "axe",
+    "magic wand",
+    "mace",
+    "trident",
+    "frying pan",
+    "broom"
+  ],
+  "pickup": [
+    "gold coin",
+    "gem",
+    "diamond",
+    "ruby",
+    "apple",
+    "golden chalice"
+  ],
+  "spawn": {
+    "penguin": "enemy",
+    "dragon": "enemy",
+    "volcano": "hazard",
+    "star": "pickup",
+    "ghost": "enemy",
+    "cactus": "hazard",
+    "treasure chest": "pickup",
+    "windmill": "scenery",
+    "castle": "scenery"
+  }
 }

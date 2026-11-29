@@ -1,12 +1,12 @@
 # F13 Quest
 
-**Two AIs play the same jump 'n' run game, and you can watch them compete.** One is a hand-written rule-based baseline. The other is **Gemini Decision 1**, Google's decision model, which reads a text description of each situation and picks the next move. Everything in the world the agents face, from monsters to hats to treasure, is generated live from text with **F13 Espresso**.
+**A small testbed for one question: can a general-purpose decision model, given only a text description of the situation, control a real-time game agent as well as a hand-written rule set?**
 
-You can also take the controls yourself.
+F13 Quest is a jump 'n' run game with two interchangeable agents. A rule-based **baseline** and **Gemini Decision 1**, Google's decision model, play it in separate runs, one after the other, in the same environment. You can switch the agent at any time, or take the controls yourself. Every object the agents face, from monsters to hats to treasure, is generated from text with **F13 Espresso**.
 
-## What this is and why
+## Setup
 
-Decision models such as Gemini Decision 1 don't generate text. They score a fixed set of options and return a probability for each one. That makes them a natural fit for agents that must choose an action many times a second. This project puts one in a small, controlled environment and compares it with a simple baseline:
+Decision models such as Gemini Decision 1 don't generate text. They score a fixed set of options and return a probability for each one, which makes them a natural candidate for choosing actions many times a second. Here, the model and the baseline see the same simplified state (the nearest object ahead) and choose from the same three actions:
 
 | Player | How it decides | Latency |
 | --- | --- | --- |
@@ -14,9 +14,11 @@ Decision models such as Gemini Decision 1 don't generate text. They score a fixe
 | **Gemini** | `gemini-decision-1` gets the state as text (nearest object: kind, distance, size, height; on the ground or not; weapon reach) and one `choice` question: `run`, `jump` or `attack`. | 0.2–0.6 s per decision |
 | **Manual** | You: Space to jump, J to attack. | your reflexes |
 
-Both agents play under identical conditions: same physics, same spawner, difficulty rising every 30 s. The HUD shows each Gemini decision with its probability and round-trip time. After every run, a score screen records the score, survival time, level and which player played, and keeps a top 5 per browser.
+**Environment:** identical for every run: same physics, same object pool and spawn rules, difficulty rising every 30 s. What spawns, and when, is random, so single runs are not directly comparable; compare over several runs.
 
-**What we observed (single runs, not a benchmark):** the baseline typically survives a minute without dying and reaches Level 4 within 90 s. Gemini made about 120 decisions per minute with no failed calls and died about once per minute, reaching Level 2. The gap comes mostly from latency: an answer arrives 60–180 px of movement after the question. The game compensates by describing the state as it will be when the answer arrives.
+**Measurements:** each run ends with a score screen that records score, survival time, level reached and which agent played, and keeps a top 5 per browser. During Gemini runs, the HUD shows every decision with its probability, the round-trip time, and how many calls fell back to the baseline (failure, timeout over 800 ms, or rate limit).
+
+**First observations (a few runs each, not a benchmark):** the baseline typically survives a minute without dying and reaches Level 4 within 90 s. Gemini made about 120 decisions per minute with no failed calls and died about once per minute, reaching Level 2. The gap comes mostly from latency: an answer arrives 60–180 px of movement after the question. The game compensates by describing the state as it will be when the answer arrives.
 
 The environment also lets you stress the agents on purpose: summon any monster by typing its name, at random sizes up to 3.5x.
 

@@ -41,7 +41,14 @@ export function quip(s: { level: number; score: number; hearts: number; slain: n
   return pick(options);
 }
 
+/** The line at every 10th monster slain. */
+export function milestoneLine(slain: number): string {
+  return `${slain} monsters slain! ${pick(["Who's next?", "Keep them coming!", "Unstoppable!", "For glory!"])}`;
+}
+
 let playing = false;
+/** One important line waiting for the current line to finish (newer replaces older). */
+let queued: { text: string; onShow?: (text: string) => void } | null = null;
 /** A line the browser refused to play (no click or key press yet); retried on the first one. */
 let blocked: { audio: HTMLAudioElement; url: string; text: string; at: number; onShow?: (text: string) => void } | null = null;
 const BLOCKED_MAX_AGE_MS = 20_000;
@@ -79,9 +86,16 @@ function retryBlocked(e: Event) {
 }
 for (const ev of ["pointerdown", "keydown"]) window.addEventListener(ev, retryBlocked, { capture: true });
 
-/** Speaks a line unless sound is off or another line is still playing. Failures are silent. */
-export async function say(text: string, onShow?: (text: string) => void): Promise<void> {
-  if (isMuted() || playing) return;
+/**
+ * Speaks a line unless sound is off. While another line plays, the line is skipped, or with
+ * `mustPlay` it waits and plays right after. Failures are silent.
+ */
+export async function say(text: string, onShow?: (text: string) => void, mustPlay = false): Promise<void> {
+  if (isMuted()) return;
+  if (playing) {
+    if (mustPlay) queued = { text, onShow };
+    return;
+  }
   playing = true;
   try {
     const res = await fetch("/api/voice", {
@@ -99,5 +113,8 @@ export async function say(text: string, onShow?: (text: string) => void): Promis
     console.info(`Spoken line not available (${err instanceof Error ? err.message : String(err)}).`);
   } finally {
     playing = false;
+    const next = queued;
+    queued = null;
+    if (next) void say(next.text, next.onShow, true);
   }
 }

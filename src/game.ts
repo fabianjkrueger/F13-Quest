@@ -151,6 +151,8 @@ export class Game {
   private levelStats: LevelStats = { slain: 0, treasure: 0, hits: 0 };
   /** Called when a run starts (level 1, previous = null) and whenever a new level starts. */
   onLevelStart: ((level: number, previous: LevelStats | null) => void) | null = null;
+  /** Called at every 10th monster slain in a run (10, 20, 30, ...). */
+  onSlainMilestone: ((slain: number) => void) | null = null;
   private best = 0;
   private hearts: number = PLAYER.hearts;
   private py = 0;
@@ -724,7 +726,10 @@ export class Game {
     e.done = true;
     this.bonus += e.score;
     play(how === "defeated" ? "defeat" : e.heal ? "heal" : "coin");
-    if (how === "defeated") this.stats.defeated++;
+    if (how === "defeated") {
+      this.stats.defeated++;
+      if (this.stats.defeated % 10 === 0) this.onSlainMilestone?.(this.stats.defeated);
+    }
     else if (e.heal) this.stats.hearts++;
     else this.stats.coins++;
     if (how === "defeated") this.levelStats.slain++;

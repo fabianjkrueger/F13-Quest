@@ -388,3 +388,21 @@ body.gallery-page { overflow: auto; }
   color: #fff;
   box-shadow: inset -3px -3px 0 #7a1c28, inset 3px 3px 0 #e86a70;
 }
+
+/* Compact panel */
+.panel { gap: 8px; padding: 8px 12px; }
+.card { padding: 7px 9px; gap: 5px; border-width: 3px; }
+.card h2 { font-size: 23px; }
+.summon-head h2 { font-size: 28px; }
+.card .sub h2 { font-size: 19px; }
+.card .sub { gap: 5px; padding-top: 7px; }
+.forge input { padding: 6px; }
+.forge button { padding: 6px 9px; font-size: 10px; }
+.forge.big input { padding: 7px 7px; }
+.forge.big button { font-size: 11px; padding: 7px 12px; }
+.chips button { font-size: 7px; padding: 4px 6px; }
+.summon .chips button { padding: 3px 5px; }
+.status { min-height: 2.2em; font-size: 7px; }
+.zoom-btn, .sub .spawn-heart { font-size: 7px; padding: 4px 7px; }
+.slider, .summon-row { font-size: 8px; }
+.panel { max-height: 34vh; }

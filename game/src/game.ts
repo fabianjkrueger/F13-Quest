@@ -16,6 +16,7 @@ import {
   WORLD,
   type Theme,
 } from "./config";
+import { play } from "./sound";
 import type { LoadedSprite } from "./sprites";
 
 /** Anything drawn as an image: a built-in pixel sprite or a generated one. */
@@ -300,8 +301,10 @@ export class Game {
     if (action === "jump" && this.onGround) {
       this.vy = PHYSICS.jumpSpeed;
       this.onGround = false;
+      play("jump");
     } else if (action === "attack" && this.attackT < 0 && this.cooldown <= 0) {
       this.attackT = 0;
+      play("attack");
     }
   }
 
@@ -353,6 +356,7 @@ export class Game {
     if (level !== this.level) {
       this.level = level;
       this.showBanner(`Level ${level}`);
+      play("level");
     }
 
     // spawner
@@ -575,6 +579,7 @@ export class Game {
     };
     this.entities.push(e);
     this.lastLive = e;
+    play("summon");
     this.spawnTimer = Math.max(this.spawnTimer, LIVE.spawnerPause);
     return h / rule.base;
   }
@@ -610,6 +615,7 @@ export class Game {
   private finish(e: Entity, how: "defeated" | "collected", label: string) {
     e.done = true;
     this.bonus += e.score;
+    play(how === "defeated" ? "defeat" : e.heal ? "heal" : "coin");
     e.el.classList.add(how);
     const pop = el("div", e.heal ? "pop heal" : "pop", this.entitiesEl);
     pop.textContent = label;
@@ -627,6 +633,7 @@ export class Game {
     this.world.classList.remove("shake");
     void this.world.offsetWidth; // restart the animation
     this.world.classList.add("shake");
+    play(this.hearts <= 0 ? "gameover" : "hit");
     if (this.hearts <= 0) {
       this.best = Math.max(this.best, this.score());
       this.deadTimer = RESTART_DELAY;

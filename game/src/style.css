@@ -406,3 +406,5 @@ body.gallery-page { overflow: auto; }
 .zoom-btn, .sub .spawn-heart { font-size: 7px; padding: 4px 7px; }
 .slider, .summon-row { font-size: 8px; }
 .panel { max-height: 34vh; }
+
+.sound-btn { font-size: 9px; padding: 6px 9px; }

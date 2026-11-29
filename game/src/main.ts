@@ -5,6 +5,7 @@ import { buildArt } from "./art";
 import { THEMES, WORLD } from "./config";
 import { Game, type Mode } from "./game";
 import { buildPanel } from "./panel";
+import { setMuted, unlockAudio } from "./sound";
 
 const stage = document.querySelector<HTMLElement>("#stage")!;
 const world = document.querySelector<HTMLElement>("#world")!;
@@ -90,6 +91,33 @@ window.addEventListener("keydown", (e) => {
 });
 
 game.start();
+
+// Sound: the audio context starts on the first user gesture; the on/off choice is remembered.
+const SOUND_KEY = "f13quest.sound";
+const soundBtn = document.querySelector<HTMLButtonElement>("#sound")!;
+let soundOn = true;
+try {
+  soundOn = localStorage.getItem(SOUND_KEY) !== "off";
+} catch {
+  // storage unavailable: sound on
+}
+const showSound = () => {
+  setMuted(!soundOn);
+  soundBtn.textContent = soundOn ? "Sound on" : "Sound off";
+  soundBtn.classList.toggle("active", soundOn);
+};
+showSound();
+soundBtn.addEventListener("click", () => {
+  soundOn = !soundOn;
+  showSound();
+  soundBtn.blur();
+  try {
+    localStorage.setItem(SOUND_KEY, soundOn ? "on" : "off");
+  } catch {
+    // storage unavailable: the choice is not remembered
+  }
+});
+for (const ev of ["pointerdown", "keydown"]) window.addEventListener(ev, unlockAudio, { capture: true });
 
 // The game runs without the server; generated sprites need it.
 async function connect() {

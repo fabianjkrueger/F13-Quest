@@ -176,6 +176,7 @@ button.active {
 }
 
 .score .level { color: #a6e868; }
+.score .time { color: #fff; }
 
 .banner {
   position: absolute;

@@ -48,6 +48,9 @@ interface Box {
   h: number;
 }
 
+/** Seconds as m:ss. */
+export const formatTime = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, "0")}`;
+
 const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 const pick = <T>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)]!;
@@ -449,7 +452,7 @@ export class Game {
     if (this.hearts <= 0) {
       this.best = Math.max(this.best, this.score());
       this.deadTimer = RESTART_DELAY;
-      this.overlayEl.innerHTML = `<div class="title">Thou art slain</div><div>Score ${this.score()}</div><div class="small">Again in a moment...</div>`;
+      this.overlayEl.innerHTML = `<div class="title">Thou art slain</div><div>Score ${this.score()} · Time ${formatTime(this.elapsed)}</div><div class="small">Again in a moment...</div>`;
       this.overlayEl.hidden = false;
     }
   }
@@ -509,12 +512,13 @@ export class Game {
       }
     }
     const score = this.score();
-    const scoreKey = `${score}/${this.level}`;
+    const time = formatTime(this.elapsed);
+    const scoreKey = `${score}/${this.level}/${time}`;
     if (this.shown.score !== scoreKey) {
       this.shown.score = scoreKey;
       this.scoreEl.innerHTML = `SCORE ${String(score).padStart(6, "0")}<br><span>BEST ${String(
         Math.max(this.best, score),
-      ).padStart(6, "0")}</span><br><span class="level">LEVEL ${this.level}</span>`;
+      ).padStart(6, "0")}</span><br><span class="level">LEVEL ${this.level}</span><br><span class="time">TIME ${time}</span>`;
     }
     const readout = this.mode === "ai" ? `AI · ${this.agent.name} · ${this.lastAction}` : "MANUAL";
     if (this.shown.action !== readout) {

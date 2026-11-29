@@ -3,7 +3,7 @@ import { normalizeSvg, RejectedSvg } from "../src/normalize.js";
 import { deleteCached, getSvg, isCacheKey, listCache, readCached, cacheKey } from "./cache.js";
 import { env } from "./env.js";
 import { EspressoError } from "./espresso.js";
-import { applyTemplate, cleanWord } from "./prompts.js";
+import { applyTemplate, cleanWord, MAX_WORD_LENGTH } from "./prompts.js";
 
 const app = express();
 app.use(express.json({ limit: "32kb" }));
@@ -22,7 +22,9 @@ function sendError(res: Response, status: number, code: string, message: string)
  */
 app.get("/api/sprite", async (req, res) => {
   const word = cleanWord(req.query.word);
-  if (!word) return sendError(res, 400, "invalid_word", "Use 2 to 40 letters, digits or spaces.");
+  if (!word) {
+    return sendError(res, 400, "invalid_word", `Use 2 to ${MAX_WORD_LENGTH} letters, digits, spaces or punctuation.`);
+  }
   const prompt = applyTemplate(word);
   try {
     let result = req.query.cachedOnly ? await readCached(cacheKey(prompt)) : null;

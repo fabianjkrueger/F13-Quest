@@ -31,6 +31,14 @@ function save(slot: ItemSlot, word: string | null) {
   }
 }
 
+/** Player-facing reason for a failed generation. */
+function failText(word: string, err: unknown, fallback: string): string {
+  if (!(err instanceof SpriteUnavailable)) return fallback;
+  if (err.code === "unsupported_request") return `"${word}" could not be drawn; try other words`;
+  if (err.code === "invalid_word") return `"${word}": ${err.message}`;
+  return fallback;
+}
+
 export const statText = (s: LoadedSprite) =>
   `F13: ${(s.ms / 1000).toFixed(1)} s, ${(s.bytes / 1024).toFixed(1)} KB${s.cached ? " (cached)" : ""}`;
 
@@ -50,7 +58,7 @@ export function buildPanel(root: HTMLElement, game: Game, serverOnline: boolean,
     card.className = "card";
     card.innerHTML = `
       <h2></h2>
-      <form class="forge"><input maxlength="40" autocomplete="off" spellcheck="false" /><button type="submit">Forge</button></form>
+      <form class="forge"><input maxlength="80" autocomplete="off" spellcheck="false" /><button type="submit">Forge</button></form>
       <div class="chips"></div>
       <div class="status"></div>`;
     card.querySelector("h2")!.textContent = label.title;
@@ -98,10 +106,7 @@ export function buildPanel(root: HTMLElement, game: Game, serverOnline: boolean,
         const reason = err instanceof SpriteUnavailable ? `${err.code}: ${err.message}` : String(err);
         console.info(`Generated sprite for "${word}" not available (${reason}); built-in sprite kept.`);
         status.className = "status";
-        status.textContent =
-          err instanceof SpriteUnavailable && err.code === "unsupported_request"
-            ? `"${word}" could not be drawn; try other words`
-            : `"${word}" not available; current ${label.title.toLowerCase()} kept`;
+        status.textContent = failText(word, err, `"${word}" not available; current ${label.title.toLowerCase()} kept`);
       } finally {
         if (mine === token) clearInterval(ticker);
         if (slot !== "pickup") game.setLoading(--loading > 0);
@@ -190,7 +195,7 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>)
   card.className = "card summon";
   card.innerHTML = `
     <div class="summon-head"><h2>Summon a Monster</h2><button type="button" class="zoom-btn">Zoom 4x</button></div>
-    <form class="forge big"><input maxlength="40" autocomplete="off" spellcheck="false" placeholder="Type anything: penguin, teapot, cactus..." /><button type="submit">Summon!</button></form>
+    <form class="forge big"><input maxlength="80" autocomplete="off" spellcheck="false" placeholder="Type anything: penguin, teapot, cactus..." /><button type="submit">Summon!</button></form>
     <div class="summon-row">
       <div class="seg" role="radiogroup" aria-label="Category"></div>
       <label class="random"><input type="checkbox" checked /> Random size</label>
@@ -288,10 +293,7 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>)
       const reason = err instanceof SpriteUnavailable ? `${err.code}: ${err.message}` : String(err);
       console.info(`Generated sprite for "${word}" not available (${reason}); nothing spawned.`);
       status.className = "status";
-      status.textContent =
-        err instanceof SpriteUnavailable && err.code === "unsupported_request"
-          ? `"${word}" could not be drawn; try other words`
-          : `"${word}" not available right now`;
+      status.textContent = failText(word, err, `"${word}" not available right now`);
     } finally {
       done();
     }

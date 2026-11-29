@@ -7,12 +7,17 @@ const config = JSON.parse(readFileSync(path.join(GAME_ROOT, "config", "prompt.js
   template: string;
 };
 
-/** Words the player may type: letters (any language), spaces, hyphens, apostrophes. */
+export const MAX_WORD_LENGTH = 80;
+
+/**
+ * Text the player may type: letters (any language), digits, spaces and common
+ * punctuation. No angle brackets, braces or control characters.
+ */
 export function cleanWord(input: unknown): string | null {
   if (typeof input !== "string") return null;
   const word = normalizePrompt(input);
-  if (word.length < 2 || word.length > 40) return null;
-  return /^[\p{L}\p{N} '\-]+$/u.test(word) ? word : null;
+  if (word.length < 2 || word.length > MAX_WORD_LENGTH) return null;
+  return /^[\p{L}\p{N}\p{Zs},.;:!?'"’&()\/+\-]+$/u.test(word) ? word : null;
 }
 
 export function applyTemplate(word: string): string {

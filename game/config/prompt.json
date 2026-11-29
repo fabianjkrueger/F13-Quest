@@ -1,0 +1,4 @@
+{
+  "template": "{word}",
+  "note": "Chosen after the Stage 1 smoke test (npm run smoke). The plain word can return a diagram for some words (e.g. 'volcano'); the sprite normalizer removes full-size background rectangles."
+}

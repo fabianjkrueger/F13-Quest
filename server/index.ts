@@ -6,6 +6,7 @@ import { deleteCached, getSvg, isCacheKey, listCache, readCached, cacheKey } fro
 import { env, GAME_ROOT } from "./env.js";
 import { createLimiter, rateLimit, securityHeaders, sendRateLimited } from "./security.js";
 import { EspressoError } from "./espresso.js";
+import { cleanLine, speak, VoiceError } from "./voice.js";
 import { applyTemplate, cleanWord, MAX_WORD_LENGTH } from "./prompts.js";
 
 const app = express();
@@ -15,10 +16,11 @@ app.use(express.json({ limit: "32kb" }));
 // Per-client limits. Cached sprites are cheap, so only new generations are limited strictly.
 app.use("/api", rateLimit(1200, 60_000));
 app.use("/api/decide", rateLimit(240, 60_000));
+app.use("/api/voice", rateLimit(30, 60_000));
 const generations = createLimiter(20, 60_000);
 
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, espresso: Boolean(env.espressoKey), decisions: Boolean(env.geminiKey) });
+  res.json({ ok: true, espresso: Boolean(env.espressoKey), decisions: Boolean(env.geminiKey), voice: Boolean(env.gradiumKey) });
 });
 
 function sendError(res: Response, status: number, code: string, message: string) {
@@ -77,6 +79,22 @@ app.post("/api/decide", async (req, res) => {
     if (err instanceof DecideError) {
       console.warn(`Decision request failed: ${err.status} ${err.message}`);
       return sendError(res, err.status, "decide_failed", err.message);
+    }
+    console.error(err);
+    return sendError(res, 500, "internal", "Unexpected error.");
+  }
+});
+
+/** POST /api/voice { text } -> audio/wav (Gradium Text-to-Speech, cached). */
+app.post("/api/voice", async (req, res) => {
+  const text = cleanLine((req.body as { text?: unknown } | undefined)?.text);
+  if (!text) return sendError(res, 400, "invalid_text", "Expected a short line of text.");
+  try {
+    res.type("audio/wav").send(await speak(text));
+  } catch (err) {
+    if (err instanceof VoiceError) {
+      console.warn(`Voice request failed: ${err.status} ${err.message}`);
+      return sendError(res, err.status, "voice_failed", err.message);
     }
     console.error(err);
     return sendError(res, 500, "internal", "Unexpected error.");

@@ -26,6 +26,8 @@ export function setMuted(value: boolean) {
   muted = value;
 }
 
+export const isMuted = () => muted;
+
 function tone(type: OscillatorType, from: number, to: number, start: number, dur: number, vol = 1) {
   const c = ctx!;
   const t = c.currentTime + start;

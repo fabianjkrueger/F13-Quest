@@ -6,6 +6,7 @@ import { THEMES, WORLD } from "./config";
 import { Game, type Mode, type RemoteDecision } from "./game";
 import { buildPanel } from "./panel";
 import { setMuted, unlockAudio } from "./sound";
+import { levelLine, say } from "./voice";
 
 const stage = document.querySelector<HTMLElement>("#stage")!;
 const world = document.querySelector<HTMLElement>("#world")!;
@@ -119,6 +120,14 @@ soundBtn.addEventListener("click", () => {
 });
 for (const ev of ["pointerdown", "keydown"]) window.addEventListener(ev, unlockAudio, { capture: true });
 
+/** Spoken lines by Gradium at every run and level start; the line also shows in the HUD. */
+function enableVoice() {
+  const show = (text: string) => game.showStat(`Gradium: "${text}"`);
+  game.onLevelStart = (level, previous) => void say(levelLine(level, previous), show);
+  // Greet the run that is already under way (audio plays once the page has had a click or key press).
+  void say(levelLine(1, null), show);
+}
+
 /** Gemini mode: decisions come from the server's /api/decide (Gemini Decision 1). */
 function enableGemini() {
   game.remoteDecide = async (state) => {
@@ -144,8 +153,10 @@ async function connect() {
     const health = (await (await fetch("/api/health", { signal: AbortSignal.timeout(3000) })).json()) as {
       espresso: boolean;
       decisions: boolean;
+      voice: boolean;
     };
     if (health.decisions) enableGemini();
+    if (health.voice) enableVoice();
     const cache = (await (await fetch("/api/cache")).json()) as { prompt: string }[];
     status.textContent = health.espresso ? "Server: online" : "Server: online, no F13 key";
     status.classList.add("on");

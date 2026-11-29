@@ -74,6 +74,13 @@ interface Box {
 /** Seconds as m:ss. */
 export const formatTime = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, "0")}`;
 
+/** What happened during one level. */
+export interface LevelStats {
+  slain: number;
+  treasure: number;
+  hits: number;
+}
+
 interface ScoreEntry {
   score: number;
   time: number;
@@ -140,6 +147,10 @@ export class Game {
   private distance = 0;
   private bonus = 0;
   private stats = { defeated: 0, coins: 0, hearts: 0 };
+  /** Counts for the current level only (reported when the next level starts). */
+  private levelStats: LevelStats = { slain: 0, treasure: 0, hits: 0 };
+  /** Called when a run starts (level 1, previous = null) and whenever a new level starts. */
+  onLevelStart: ((level: number, previous: LevelStats | null) => void) | null = null;
   private best = 0;
   private hearts: number = PLAYER.hearts;
   private py = 0;
@@ -389,6 +400,9 @@ export class Game {
       this.level = level;
       this.showBanner(`Level ${level}`);
       play("level");
+      const previous = this.levelStats;
+      this.levelStats = { slain: 0, treasure: 0, hits: 0 };
+      this.onLevelStart?.(level, previous);
     }
 
     // spawner
@@ -708,6 +722,8 @@ export class Game {
     if (how === "defeated") this.stats.defeated++;
     else if (e.heal) this.stats.hearts++;
     else this.stats.coins++;
+    if (how === "defeated") this.levelStats.slain++;
+    else if (!e.heal) this.levelStats.treasure++;
     e.el.classList.add(how);
     const pop = el("div", e.heal ? "pop heal" : "pop", this.entitiesEl);
     pop.textContent = label;
@@ -721,6 +737,7 @@ export class Game {
 
   private damage() {
     this.hearts -= 1;
+    this.levelStats.hits++;
     this.invulnerable = PLAYER.invulnerable;
     this.world.classList.remove("shake");
     void this.world.offsetWidth; // restart the animation
@@ -781,6 +798,7 @@ export class Game {
     this.distance = 0;
     this.bonus = 0;
     this.stats = { defeated: 0, coins: 0, hearts: 0 };
+    this.levelStats = { slain: 0, treasure: 0, hits: 0 };
     this.hearts = PLAYER.hearts;
     this.py = this.vy = 0;
     this.onGround = true;
@@ -791,6 +809,7 @@ export class Game {
     this.invulnerable = 0;
     this.spawnTimer = 1;
     this.overlayEl.hidden = true;
+    this.onLevelStart?.(1, null);
   }
 
   private score() {

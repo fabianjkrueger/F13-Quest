@@ -13,6 +13,8 @@ export function securityHeaders(_req: Request, res: Response, next: NextFunction
       "img-src 'self' blob: data:",
       "font-src 'self'",
       "connect-src 'self'",
+      // spoken lines are played from blob: URLs
+      "media-src 'self' blob:",
       "object-src 'none'",
       "base-uri 'none'",
       "frame-ancestors 'none'",

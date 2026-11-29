@@ -16,7 +16,7 @@ Decision models such as Gemini Decision 1 don't generate text. They score a fixe
 
 **Environment:** identical for every run: same physics, same object pool and spawn rules, difficulty rising every 30 s. What spawns, and when, is random, so single runs are not directly comparable; compare over several runs.
 
-**Measurements:** each run ends with a score screen that records score, survival time, level reached and which agent played, and keeps a top 5 per browser. During Gemini runs, the HUD shows every decision with its probability, the round-trip time, and how many calls fell back to the baseline (failure, timeout over 800 ms, or rate limit).
+**Measurements:** each run ends with a score screen showing score, survival time, level reached and which agent played. Logged-in players also keep their history: their best runs, and their best score and number of runs per agent (Rules, Gemini, Manual). The Hall of Fame ranks everyone. During Gemini runs, the HUD shows every decision with its probability, the round-trip time, and how many calls fell back to the baseline (failure, timeout over 800 ms, or rate limit).
 
 **First observations (a few runs each, not a benchmark):** the baseline typically survives a minute without dying and reaches Level 4 within 90 s. Gemini made about 120 decisions per minute with no failed calls and died about once per minute, reaching Level 2. The gap comes mostly from latency: an answer arrives 60–180 px of movement after the question. The game compensates by describing the state as it will be when the answer arrives.
 
@@ -90,7 +90,7 @@ npm run dev      # server + game, open http://localhost:5173
 
 - **Header:** Manual / Rules / Gemini, four themes (grass, lava, candy, space), sound, gallery of all generated sprites.
 - **Summon a Monster:** type anything and press Enter; it walks in as an enemy. Each Enter sends another. You can turn on random size, or zoom in on the last summoned enemy. With **auto-summon from cache** on, half of all spawned enemies are random cached F13 monsters, the other half built-in pixel ones.
-- **Log in** (header): knight name and mobile number, confirmed with a code sent by SMS (Vonage Verify). Logged-in runs are saved to a shared Hall of Fame, shown on the score screen.
+- **Log in** (header): knight name and mobile number, confirmed with a code sent by SMS (Vonage Verify). Only logged-in players keep their scores: the score screen shows **your best runs** and the shared **Hall of Fame**, and **My scores** lists your full history with your best score per agent. Logged out, the score screen shows only the finished run.
 - **Hat, Weapon, Treasure:** generate items for the knight. Weapon size has a slider, and the reach scales with it. Treasure replaces the coins and also sets the look of the heart pickups.
 
 Short demo:
@@ -159,7 +159,7 @@ There are well over a hundred line variants, in `src/lines.ts`. A line doesn't c
 
 **Vonage Verify (v2)** secures the login for the Hall of Fame with a second factor.
 - **Flow:** a player enters a knight name and a mobile number. The server starts a verification (`POST /v2/verify`, SMS channel, 6-digit code, brand "F13 Quest"), and the player types the code from the SMS, which the server checks (`POST /v2/verify/{request_id}`).
-- **After a correct code:** the player gets a 7-day session, and their runs are saved to the shared leaderboard.
+- **After a correct code:** the player gets a 7-day session. Their runs are saved, and only they can see their own history (best runs, best score and runs per agent); the shared Hall of Fame ranks everyone.
 - **Credentials:** the API key and secret stay on the server (Basic auth). Phone numbers are not stored.
 - **Tested:** with a real SMS on a Vonage trial account, from sending the code to login and saving a score.
 

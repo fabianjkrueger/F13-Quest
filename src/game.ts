@@ -10,7 +10,6 @@ import {
   PHYSICS,
   PIXEL,
   PLAYER,
-  HIGH_SCORES,
   RESTART_DELAY,
   SCORE,
   SPAWN,
@@ -83,14 +82,6 @@ export interface LevelStats {
   hits: number;
 }
 
-interface ScoreEntry {
-  score: number;
-  time: number;
-  level: number;
-  player: string;
-  at: number;
-}
-const SCORES_KEY = "f13quest.scores";
 
 const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
@@ -782,54 +773,36 @@ export class Game {
   }
 
   /** Brief score screen after the last heart: this run's stats and the top runs in this browser. */
+  /**
+   * Brief score screen after the last heart: this run's result. Personal history and the Hall of
+   * Fame are added by the login module (only for logged-in players).
+   */
   private showScoreScreen() {
-    const entry: ScoreEntry = {
-      score: this.score(),
-      time: Math.round(this.elapsed),
-      level: this.level,
-      player: this.mode === "manual" ? "Manual" : this.mode === "rules" ? "Rules" : "Gemini",
-      at: Date.now(),
-    };
-    let list: ScoreEntry[] = [];
-    try {
-      list = JSON.parse(localStorage.getItem(SCORES_KEY) ?? "[]") as ScoreEntry[];
-      if (!Array.isArray(list)) list = [];
-    } catch {
-      list = [];
-    }
-    list = [...list, entry].sort((a, b) => b.score - a.score).slice(0, HIGH_SCORES);
-    try {
-      localStorage.setItem(SCORES_KEY, JSON.stringify(list));
-    } catch {
-      // storage unavailable: the list lasts for this screen only
-    }
-    const rows = list
-      .map(
-        (s, i) =>
-          `<tr${s.at === entry.at ? ' class="me"' : ""}><td>${i + 1}.</td><td>${s.score}</td><td>${s.player}</td><td>${formatTime(
-            s.time,
-          )}</td><td>LV ${s.level}</td></tr>`,
-      )
-      .join("");
-    const rank = list.findIndex((s) => s.at === entry.at);
+    const player = this.mode === "manual" ? "Manual" : this.mode === "rules" ? "Rules" : "Gemini";
+    const entry = { score: this.score(), time: Math.round(this.elapsed), level: this.level, player } as const;
     this.overlayEl.innerHTML = `
       <div class="title">Thou art slain</div>
       <div class="run">Score ${entry.score} · ${formatTime(entry.time)} · Level ${entry.level} · ${entry.player}</div>
-      <div class="small">${this.stats.defeated} enemies slain · ${this.stats.coins} treasures · ${this.stats.hearts} hearts</div>
-      ${rank === 0 && list.length > 1 ? '<div class="best">New best!</div>' : ""}
-      <table class="scores">${rows}</table>`;
-    this.onRunEnd?.({ score: entry.score, time: entry.time, level: entry.level, player: entry.player as "Manual" | "Rules" | "Gemini" });
+      <div class="small">${this.stats.defeated} enemies slain · ${this.stats.coins} treasures · ${this.stats.hearts} hearts</div>`;
+    this.overlayEl.hidden = false;
+    this.onRunEnd?.(entry);
   }
 
-  /** Adds a Hall of Fame block to the open score screen (text only, no markup from outside). */
-  showHallOfFame(title: string, rows: { name: string; score: number; player: string; me?: boolean }[]) {
+  /** Adds a line of text to the open score screen. */
+  addScoreNote(text: string, className = "small") {
+    if (this.overlayEl.hidden) return;
+    el("div", className, this.overlayEl).textContent = text;
+  }
+
+  /** Adds a titled table to the open score screen (text only, no markup from outside). */
+  addScoreTable(title: string, rows: string[][], highlight = -1) {
     if (this.overlayEl.hidden) return;
     const box = el("div", "hall", this.overlayEl);
     el("div", "hall-title", box).textContent = title;
     const table = el("table", "scores", box);
-    rows.forEach((r, i) => {
-      const tr = el("tr", r.me ? "me" : "", table);
-      for (const text of [`${i + 1}.`, String(r.score), r.name, r.player]) el("td", "", tr).textContent = text;
+    rows.forEach((cells, i) => {
+      const tr = el("tr", i === highlight ? "me" : "", table);
+      for (const text of cells) el("td", "", tr).textContent = text;
     });
   }
 

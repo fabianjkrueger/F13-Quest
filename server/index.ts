@@ -10,6 +10,7 @@ import { cleanLine, speak, VoiceError } from "./voice.js";
 import {
   addScore,
   cleanName,
+  myScores,
   cleanPhone,
   completeLogin,
   hasPending,
@@ -204,7 +205,14 @@ app.post("/api/scores", async (req, res) => {
   const level = int(b?.level, 10_000);
   const player = ["Manual", "Rules", "Gemini"].includes(String(b?.player)) ? (b!.player as "Manual" | "Rules" | "Gemini") : null;
   if (score === null || time === null || level === null || !player) return sendError(res, 400, "invalid_score", "Invalid score.");
-  res.json(await addScore({ name: me.name, score, time, level, player, at: Date.now() }));
+  res.json(await addScore(me.user, { name: me.name, score, time, level, player, at: Date.now() }));
+});
+
+/** GET /api/scores/me (logged in): the player's own best runs and per-player stats. */
+app.get("/api/scores/me", async (req, res) => {
+  const me = await sessionUser(sessionToken(req));
+  if (!me) return sendError(res, 401, "not_logged_in", "Log in to see your scores.");
+  res.json({ name: me.name, ...(await myScores(me.user)) });
 });
 
 app.get("/api/scores", async (_req, res) => {

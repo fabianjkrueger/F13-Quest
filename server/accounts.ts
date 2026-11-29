@@ -14,6 +14,8 @@ const SESSION_DAYS = 7;
 const PENDING_MINUTES = 10;
 
 export interface ScoreEntry {
+  /** Account key (HMAC of the phone number); never sent to clients. */
+  user?: string;
   name: string;
   score: number;
   time: number;
@@ -112,16 +114,42 @@ export async function logout(token: string | undefined) {
   await save();
 }
 
-/** Saves a run and returns its rank and the top 10. */
-export async function addScore(entry: ScoreEntry): Promise<{ rank: number; top: ScoreEntry[] }> {
+const publicEntry = ({ user: _user, ...rest }: ScoreEntry) => rest;
+/** At most this many runs are kept per player, and this many in total. */
+const PER_PLAYER = 100;
+const TOTAL = 2000;
+
+/** Saves a run for a player; returns the Hall of Fame rank and top 10, and the player's own scores. */
+export async function addScore(user: string, entry: Omit<ScoreEntry, "user">) {
   const s = await load();
-  s.scores.push(entry);
+  const saved: ScoreEntry = { ...entry, user };
+  s.scores.push(saved);
   s.scores.sort((a, b) => b.score - a.score);
-  s.scores = s.scores.slice(0, 500);
+  // Keep each player's best runs, and a bounded total.
+  const perUser = new Map<string, number>();
+  s.scores = s.scores
+    .filter((e) => {
+      const n = (perUser.get(e.user ?? "") ?? 0) + 1;
+      perUser.set(e.user ?? "", n);
+      return n <= PER_PLAYER;
+    })
+    .slice(0, TOTAL);
   await save();
-  return { rank: s.scores.indexOf(entry) + 1, top: s.scores.slice(0, 10) };
+  return { at: saved.at, rank: s.scores.indexOf(saved) + 1, top: s.scores.slice(0, 10).map(publicEntry), mine: await myScores(user) };
 }
 
-export async function topScores(): Promise<ScoreEntry[]> {
-  return (await load()).scores.slice(0, 10);
+export async function topScores() {
+  return (await load()).scores.slice(0, 10).map(publicEntry);
+}
+
+/** A player's own scores: best runs, run count and best per player type (Manual, Rules, Gemini). */
+export async function myScores(user: string) {
+  const runs = (await load()).scores.filter((e) => e.user === user);
+  const bestBy: Partial<Record<ScoreEntry["player"], number>> = {};
+  const runsBy: Partial<Record<ScoreEntry["player"], number>> = {};
+  for (const r of runs) {
+    bestBy[r.player] = Math.max(bestBy[r.player] ?? 0, r.score);
+    runsBy[r.player] = (runsBy[r.player] ?? 0) + 1;
+  }
+  return { best: runs.slice(0, 10).map(publicEntry), runs: runs.length, bestBy, runsBy };
 }

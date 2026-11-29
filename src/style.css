@@ -433,3 +433,12 @@ dialog.login .close { font-size: 8px; padding: 4px 8px; }
 .overlay .hall { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 4px; }
 .overlay .hall-title { font-size: 14px; color: var(--gold); }
 dialog.login:not([open]) { display: none; }
+
+/* Score screen hint and personal scores dialog */
+.overlay .hint { font-size: 13px; color: var(--gold); opacity: 0.9; }
+dialog.my-scores { width: min(520px, 94vw); }
+dialog.my-scores .my-body { font-size: 9px; line-height: 1.8; }
+dialog.my-scores .my-body p { margin: 4px 0; }
+dialog.my-scores table.scores { border-collapse: collapse; margin-top: 8px; font-size: 9px; }
+dialog.my-scores table.scores td { padding: 3px 8px; text-align: right; }
+dialog.my-scores table.scores td:nth-child(3) { text-align: left; }

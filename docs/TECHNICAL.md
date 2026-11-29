@@ -35,7 +35,7 @@ This document is for readers who want to evaluate how the project works. The [RE
 - **Spawner:** one object every 0.8 to 1.6 s, chosen by weight from enemies, hazards, pickups (coins, gems), platforms and hearts. Hearts only spawn while a heart is missing.
 - **Difficulty:** every 30 s the level rises. Spawn gaps shrink by 8% per level (down to 60%), pickups get rarer, and enemies walk faster.
 - **Platforms:** one-way platforms; you can only land on them from above.
-- **Scoring:** distance plus pickups plus defeated enemies. A score screen records score, time, level, player and stats, plus a top 5 per browser in `localStorage`.
+- **Scoring:** distance plus pickups plus defeated enemies. A score screen shows the run's score, time, level, player and stats. Logged-in players also see their best runs and the Hall of Fame (section 6).
 
 All tunable numbers live in `src/config.ts`.
 
@@ -125,7 +125,8 @@ The main cause of the gap is reaction delay: an answer arrives 60 to 180 px of m
 - **Check:** `POST https://api.nexmo.com/v2/verify/{request_id}` with `{ code }`. `200 { status: "completed" }` means verified. Errors are RFC 7807 objects; their type (for example `invalid-code` or `expired`) is passed on to the dialog.
 - **Accounts:** the account key is an HMAC-SHA256 of the phone number with a server secret (`data/secret`). The number itself is never stored. The knight name is stored per account.
 - **Sessions:** 32 random bytes in an `HttpOnly`, `SameSite=Strict` cookie (`Secure` over HTTPS), valid 7 days. The server stores only the token's SHA-256.
-- **Storage:** `data/accounts.json` and `data/secret`, git-ignored, file mode 600. At most 500 scores are kept.
+- **Personal scores:** every saved run belongs to its account. Only the logged-in player can fetch their own history (`GET /api/scores/me`): the best runs, plus the best score and number of runs per agent. The account key is never sent to the browser.
+- **Storage:** `data/accounts.json` and `data/secret`, git-ignored, file mode 600. At most 100 runs per player and 2000 in total are kept (the best ones).
 - **Testing:** unit tests stub `fetch` to simulate Vonage's responses. The full flow (wrong code, right code, session after reload, logout, Hall of Fame) was first checked in Chrome against a local stand-in for the Verify API, using `VONAGE_BASE_URL`, and then confirmed with a real SMS on a Vonage trial account.
 - **Setup:** API key and secret from the Vonage dashboard go into `.env`. A quick credential check that sends no SMS: `GET https://rest.nexmo.com/account/get-balance?api_key=…&api_secret=…`. Trial accounts only deliver SMS to the registered number or to numbers listed under **Test numbers**.
 - **Costs:** every code request sends one SMS, paid from the Vonage balance. That is why code requests are limited to 5 per 15 minutes per client.
@@ -142,7 +143,8 @@ The main cause of the gap is reaction delay: an answer arrives 60 to 180 px of m
 | `POST /api/auth/check` | Body `{ requestId, code }`; on success sets the session cookie and returns `{ name }` | 400 wrong or expired code (Vonage error code passed on) |
 | `GET /api/auth/me` | `{ name }` of the logged-in player | 401 when not logged in |
 | `POST /api/auth/logout` | Ends the session | 204 |
-| `POST /api/scores` | Body `{ score, time, level, player }` (logged in); returns `{ rank, top }` | 401, 400 invalid |
+| `POST /api/scores` | Body `{ score, time, level, player }` (logged in); returns `{ at, rank, top, mine }` (the saved run, Hall of Fame rank and top 10, own scores) | 401, 400 invalid |
+| `GET /api/scores/me` | Own scores (logged in): `{ name, best, runs, bestBy, runsBy }` | 401 when not logged in |
 | `GET /api/scores` | Top 10 of the Hall of Fame | |
 | `GET /api/cache` | List of cached sprites (prompt, time, size) | used by the gallery |
 | `GET /api/cache/:key.svg` | One cached SVG, normalized | served with its own restrictive CSP |

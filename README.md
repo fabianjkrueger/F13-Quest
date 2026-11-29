@@ -2,7 +2,7 @@
 
 **A small testbed for one question: can a general-purpose decision model, given only a text description of the situation, control a real-time game agent as well as a hand-written rule set?**
 
-F13 Quest is a jump 'n' run game with two interchangeable agents. A rule-based **baseline** and **Gemini Decision 1**, Google's decision model, play it in separate runs, one after the other, in the same environment. You can switch the agent at any time, or take the controls yourself. Every object the agents face, from monsters to hats to treasure, is generated from text with **F13 Espresso**. The knight talks, too: with **Gradium** voice, he cheers at every start, comments on each level, celebrates every 10th monster slain, and speaks on demand with the "Say something!" button.
+F13 Quest is a jump 'n' run game with two interchangeable agents. A rule-based **baseline** and **Gemini Decision 1**, Google's decision model, play it in separate runs, one after the other, in the same environment. You can switch the agent at any time, or take the controls yourself. Every object the agents face, from monsters to hats to treasure, is generated from text with **F13 Espresso**. The knight talks, too: with **Gradium** voice, he cheers at every start, comments on each level, celebrates every 10th monster slain (naming the most common kind), and speaks on demand with the "Say something!" button.
 
 ## Setup
 
@@ -70,7 +70,7 @@ npm run dev      # server + game, open http://localhost:5173
 | --- | --- |
 | `npm run dev` | API server (port 8787) and Vite (port 5173) |
 | `npm run pregen` | Generate every preset in `config/presets.json`; skips cached ones |
-| `npm test` | Unit tests: SVG normaliser, rule-based agent, input check |
+| `npm test` | Unit tests: SVG normaliser, rule-based agent, input check, spoken lines |
 | `npm run build` | Type check, build the game (`dist/`) and compile the server (`build/`) |
 | `npm start` | Production: one server on port 8787 with the game, the API and the Aikido Zen firewall |
 

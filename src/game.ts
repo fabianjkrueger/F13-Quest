@@ -62,6 +62,8 @@ interface Entity {
   done: boolean;
   /** Restores a heart when collected. */
   heal?: boolean;
+  /** What it is ("slime", or the word a generated monster was made from). */
+  name?: string;
 }
 
 interface Box {
@@ -152,7 +154,9 @@ export class Game {
   /** Called when a run starts (level 1, previous = null) and whenever a new level starts. */
   onLevelStart: ((level: number, previous: LevelStats | null) => void) | null = null;
   /** Called at every 10th monster slain in a run (10, 20, 30, ...). */
-  onSlainMilestone: ((slain: number) => void) | null = null;
+  onSlainMilestone: ((slain: number, names: string[]) => void) | null = null;
+  /** Names of the monsters slain since the last milestone. */
+  private wave: string[] = [];
   private best = 0;
   private hearts: number = PLAYER.hearts;
   private py = 0;
@@ -622,6 +626,7 @@ export class Game {
       walk: item.category === "enemy" ? this.walkSpeed() : 0,
       speed: 1,
       score: item.score,
+      name: item.name,
       heal: item.name === "heart",
       el: wrap,
       done: false,
@@ -666,6 +671,7 @@ export class Game {
     const wrap = el("div", `ent cat-${category} live`, category === "scenery" ? this.sceneryEl : this.entitiesEl);
     img(sprite.url, Math.round(w), Math.round(h), `sprite anim-${category} f13`, wrap);
     const e: Entity = {
+      name: sprite.word,
       category,
       x: this.viewWidth + 20,
       // Scenery sits slightly into the ground so it does not look like it floats.
@@ -728,7 +734,11 @@ export class Game {
     play(how === "defeated" ? "defeat" : e.heal ? "heal" : "coin");
     if (how === "defeated") {
       this.stats.defeated++;
-      if (this.stats.defeated % 10 === 0) this.onSlainMilestone?.(this.stats.defeated);
+      this.wave.push(e.name ?? "monster");
+      if (this.stats.defeated % 10 === 0) {
+        this.onSlainMilestone?.(this.stats.defeated, this.wave);
+        this.wave = [];
+      }
     }
     else if (e.heal) this.stats.hearts++;
     else this.stats.coins++;
@@ -809,6 +819,7 @@ export class Game {
     this.bonus = 0;
     this.stats = { defeated: 0, coins: 0, hearts: 0 };
     this.levelStats = { slain: 0, treasure: 0, hits: 0 };
+    this.wave = [];
     this.hearts = PLAYER.hearts;
     this.py = this.vy = 0;
     this.onGround = true;

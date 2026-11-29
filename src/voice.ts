@@ -1,50 +1,8 @@
 /**
- * Spoken lines (Gradium Text-to-Speech through the server's /api/voice): a greeting when a run
- * starts and a short verdict on the previous level when a new one starts.
+ * Spoken lines (Gradium Text-to-Speech through the server's /api/voice). The text comes from
+ * lines.ts; this module fetches and plays it.
  */
-import type { LevelStats } from "./game";
 import { isMuted } from "./sound";
-
-const pick = <T>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)]!;
-
-/** The line for a level start; `previous` is null at the start of a run. */
-export function levelLine(level: number, previous: LevelStats | null): string {
-  if (!previous) return pick(["Hey, let's go!", "Here we go, brave knight!", "Onward! Let's go!"]);
-  const { slain, treasure, hits } = previous;
-  const verdict =
-    hits === 0 && slain > 0
-      ? `${slain} ${slain === 1 ? "monster" : "monsters"} down, not a scratch!`
-      : hits === 0
-        ? "Not a scratch!"
-        : hits >= 2
-          ? "Ouch, that hurt. Careful now."
-          : slain >= 3
-            ? `${slain} monsters down. Nice work.`
-            : treasure >= 5
-              ? "Nice loot!"
-              : "Still standing.";
-  return `Level ${level}! ${verdict} ${pick(["Let's go!", "Keep it up!", "Onward!"])}`;
-}
-
-/** A short comment on the current run, for the "Say something!" button. */
-export function quip(s: { level: number; score: number; hearts: number; slain: number; treasure: number }): string {
-  const options = [
-    "For glory!",
-    "Bring it on!",
-    "Is that all you've got?",
-    s.hearts === 1 ? "One heart left. Stay sharp!" : `${s.hearts} hearts and still standing!`,
-    s.slain > 0 ? `${s.slain} ${s.slain === 1 ? "monster" : "monsters"} down so far.` : "No monsters slain yet. Where are they?",
-    s.treasure > 0 ? `${s.treasure} treasures in my pocket!` : "My pockets are empty!",
-    `Level ${s.level}, and I'm just warming up.`,
-    `Score ${s.score}. Not bad, right?`,
-  ];
-  return pick(options);
-}
-
-/** The line at every 10th monster slain. */
-export function milestoneLine(slain: number): string {
-  return `${slain} monsters slain! ${pick(["Who's next?", "Keep them coming!", "Unstoppable!", "For glory!"])}`;
-}
 
 let playing = false;
 /** One important line waiting for the current line to finish (newer replaces older). */

@@ -408,3 +408,13 @@ body.gallery-page { overflow: auto; }
 .panel { max-height: 34vh; }
 
 .sound-btn { font-size: 9px; padding: 6px 9px; }
+
+/* Score screen */
+.overlay { gap: 14px; }
+.overlay .title { font-size: 96px; }
+.overlay .run { font-size: 20px; }
+.overlay .best { color: var(--gold); font-size: 18px; animation: placeholder-bounce 0.5s steps(2) infinite; }
+.overlay .scores { border-collapse: collapse; font-size: 14px; margin-top: 6px; }
+.overlay .scores td { padding: 5px 12px; text-align: right; }
+.overlay .scores td:nth-child(3) { text-align: left; }
+.overlay .scores tr.me { color: var(--gold); }

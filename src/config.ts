@@ -81,7 +81,10 @@ export const AGENT = {
 } as const;
 
 export const HITBOX_SHRINK = 0.8;
-export const RESTART_DELAY = 2;
+/** Seconds the score screen shows before the next run starts. */
+export const RESTART_DELAY = 3.5;
+/** Entries kept in the high-score list (per browser). */
+export const HIGH_SCORES = 5;
 
 export interface Theme {
   name: string;

@@ -1,3 +1,12 @@
+> **Note (2026-11-29): what was built differs from this plan in a few places.** This file is the original build plan, kept as a record. The README describes the current game.
+>
+> - **Decision model (Stage 5):** Gemini Decision 1 (Google's Gemini Decisions API, `gemini-decision-1`) instead of Jev. Modes are Manual, Rules and Gemini; the rule-based agent is the fallback.
+> - **Live spawn (Stage 4):** enemies only. The hazard, pickup and scenery categories were removed from the Summon card at the user's request (the engine still supports them).
+> - **Demo-safe mode (Stage 6):** not built, by decision: the demo shows live generation.
+> - **Learned decision model (Stage 5, option 4):** not built.
+> - **Additions beyond the plan:** platforms, heart pickups (with a generated look and a Spawn button), difficulty levels every 30 s, a run timer, a weapon size slider, auto-summon from cache, enemy-focused Summon card with Recent and Ideas, sound effects, and a brief score screen with a per-browser top list.
+> - **Layout:** the game lives at the repository root (it was first built in `game/`); the earlier exploration code was removed.
+
 # F13 Quest: build plan for the coding agent
 
 Working title: F13 Quest. Time budget: a few hours in total. Goal: a working, good-looking demo, not a perfect project. Keep everything simple, avoid over-engineering, but follow normal good practice (typed code, small modules, secrets in env vars, a clear README).

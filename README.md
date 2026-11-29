@@ -30,7 +30,7 @@ Optional, before a demo: `npm run pregen` generates every preset word in `config
 
 Each card shows the generation time and SVG size ("Generated with F13 Espresso · 31.2 s, 5.3 KB"); `*` marks presets that are already cached. **Default** brings back the built-in pixel sprite. Choices are remembered in the browser.
 
-Game rules: three hearts; enemies and hazards cost one on touch; attacks defeat enemies; coins, gems and hearts are collected by touching them. Every 30 seconds the level goes up (more enemies and hazards, faster enemies). Manual keys: Space or Up to jump, J or Right Ctrl to attack.
+Game rules: three hearts; enemies and hazards cost one on touch; attacks defeat enemies; coins, gems and hearts are collected by touching them. Every 30 seconds the level goes up (more enemies and hazards, faster enemies). After the last heart, a brief score screen shows the run (score, time, level, who played, enemies slain, treasures, hearts) and the top 5 runs in this browser. Manual keys: Space or Up to jump, J or Right Ctrl to attack.
 
 ### Who plays: Rules or Gemini
 

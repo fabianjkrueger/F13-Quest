@@ -10,6 +10,7 @@ import {
   PHYSICS,
   PIXEL,
   PLAYER,
+  HIGH_SCORES,
   RESTART_DELAY,
   SCORE,
   SPAWN,
@@ -73,6 +74,15 @@ interface Box {
 /** Seconds as m:ss. */
 export const formatTime = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, "0")}`;
 
+interface ScoreEntry {
+  score: number;
+  time: number;
+  level: number;
+  player: string;
+  at: number;
+}
+const SCORES_KEY = "f13quest.scores";
+
 const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 const pick = <T>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)]!;
@@ -128,6 +138,7 @@ export class Game {
   private entities: Entity[] = [];
   private distance = 0;
   private bonus = 0;
+  private stats = { defeated: 0, coins: 0, hearts: 0 };
   private best = 0;
   private hearts: number = PLAYER.hearts;
   private py = 0;
@@ -674,6 +685,9 @@ export class Game {
     e.done = true;
     this.bonus += e.score;
     play(how === "defeated" ? "defeat" : e.heal ? "heal" : "coin");
+    if (how === "defeated") this.stats.defeated++;
+    else if (e.heal) this.stats.hearts++;
+    else this.stats.coins++;
     e.el.classList.add(how);
     const pop = el("div", e.heal ? "pop heal" : "pop", this.entitiesEl);
     pop.textContent = label;
@@ -695,9 +709,48 @@ export class Game {
     if (this.hearts <= 0) {
       this.best = Math.max(this.best, this.score());
       this.deadTimer = RESTART_DELAY;
-      this.overlayEl.innerHTML = `<div class="title">Thou art slain</div><div>Score ${this.score()} · Time ${formatTime(this.elapsed)}</div><div class="small">Again in a moment...</div>`;
+      this.showScoreScreen();
       this.overlayEl.hidden = false;
     }
+  }
+
+  /** Brief score screen after the last heart: this run's stats and the top runs in this browser. */
+  private showScoreScreen() {
+    const entry: ScoreEntry = {
+      score: this.score(),
+      time: Math.round(this.elapsed),
+      level: this.level,
+      player: this.mode === "manual" ? "Manual" : this.mode === "rules" ? "Rules" : "Gemini",
+      at: Date.now(),
+    };
+    let list: ScoreEntry[] = [];
+    try {
+      list = JSON.parse(localStorage.getItem(SCORES_KEY) ?? "[]") as ScoreEntry[];
+      if (!Array.isArray(list)) list = [];
+    } catch {
+      list = [];
+    }
+    list = [...list, entry].sort((a, b) => b.score - a.score).slice(0, HIGH_SCORES);
+    try {
+      localStorage.setItem(SCORES_KEY, JSON.stringify(list));
+    } catch {
+      // storage unavailable: the list lasts for this screen only
+    }
+    const rows = list
+      .map(
+        (s, i) =>
+          `<tr${s.at === entry.at ? ' class="me"' : ""}><td>${i + 1}.</td><td>${s.score}</td><td>${s.player}</td><td>${formatTime(
+            s.time,
+          )}</td><td>LV ${s.level}</td></tr>`,
+      )
+      .join("");
+    const rank = list.findIndex((s) => s.at === entry.at);
+    this.overlayEl.innerHTML = `
+      <div class="title">Thou art slain</div>
+      <div class="run">Score ${entry.score} · ${formatTime(entry.time)} · Level ${entry.level} · ${entry.player}</div>
+      <div class="small">${this.stats.defeated} enemies slain · ${this.stats.coins} treasures · ${this.stats.hearts} hearts</div>
+      ${rank === 0 && list.length > 1 ? '<div class="best">New best!</div>' : ""}
+      <table class="scores">${rows}</table>`;
   }
 
   private reset() {
@@ -708,6 +761,7 @@ export class Game {
     this.entities = [];
     this.distance = 0;
     this.bonus = 0;
+    this.stats = { defeated: 0, coins: 0, hearts: 0 };
     this.hearts = PLAYER.hearts;
     this.py = this.vy = 0;
     this.onGround = true;

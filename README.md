@@ -2,7 +2,7 @@
 
 **A small testbed for one question: can a general-purpose decision model, given only a text description of the situation, control a real-time game agent as well as a hand-written rule set?**
 
-F13 Quest is a jump 'n' run game with two interchangeable agents. A rule-based **baseline** and **Gemini Decision 1**, Google's decision model, play it in separate runs, one after the other, in the same environment. You can switch the agent at any time, or take the controls yourself. Every object the agents face, from monsters to hats to treasure, is generated from text with **F13 Espresso**.
+F13 Quest is a jump 'n' run game with two interchangeable agents. A rule-based **baseline** and **Gemini Decision 1**, Google's decision model, play it in separate runs, one after the other, in the same environment. You can switch the agent at any time, or take the controls yourself. Every object the agents face, from monsters to hats to treasure, is generated from text with **F13 Espresso**. The knight talks, too: with **Gradium** voice, he cheers at every start and comments on each level.
 
 ## Setup
 
@@ -57,8 +57,9 @@ Fill in `.env`:
 | --- | --- |
 | `ESPRESSO_API_KEY` | generating sprites with F13 Espresso (key valid for 48 h) |
 | `GEMINI_API_KEY` | the Gemini player (Google AI Studio key; the free tier allows 200 requests/min) |
+| `GRADIUM_API_KEY` | the knight's voice (Gradium Text-to-Speech) |
 
-Both are optional. Without them, the game runs with built-in sprites and the Rules player. Keys stay on the local server and are never sent to the browser.
+All are optional. Without them, the game runs with built-in sprites and the Rules player. Keys stay on the local server and are never sent to the browser.
 
 ```bash
 npm run pregen   # optional: generate all preset words into the cache (instant buttons later)
@@ -121,6 +122,14 @@ Built for the F13 challenge at the Big Berlin Hack: the most creative use of the
 ### Google DeepMind
 
 **Gemini Decision 1** (`gemini-decision-1`, Gemini Decisions API) is the decision model under evaluation. In the Gemini mode it chooses every move of the knight (`run`, `jump` or `attack`) from a text description of the game state, with a probability for each option. Its runs are compared against the rule-based baseline (see [Setup](#setup)).
+
+### Gradium
+
+**Gradium Text-to-Speech** gives the knight a voice. When a run starts he says a quick line ("Hey, let's go!"). When a new level starts he sums up the previous one, depending on how many monsters he slew, how much treasure he found and how often he was hit ("Level 2! 7 monsters down, not a scratch! Keep it up!").
+
+- **API:** REST `POST /api/speech/tts`, WAV output, voice **Jasper** (`A255XGZGUmCRQF3X`, en-GB), called by the server route `/api/voice` so the key stays on the server.
+- **Caching:** each spoken line is stored on disk, so repeated lines cost no extra credits.
+- **Playback:** a line takes about 2 s to generate, then plays in the browser and shows as a caption in the HUD. It follows the Sound on/off switch.
 
 ### Aikido Security
 

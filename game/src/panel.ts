@@ -232,7 +232,7 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>)
   card.className = "card summon";
   card.innerHTML = `
     <div class="summon-head"><h2>Summon a Monster</h2><button type="button" class="zoom-btn">Zoom 4x</button></div>
-    <form class="forge big"><input maxlength="80" autocomplete="off" spellcheck="false" placeholder="Type anything: penguin, teapot, angry toaster..." /><button type="submit">Summon!</button></form>
+    <form class="forge big"><input maxlength="80" autocomplete="off" spellcheck="false" placeholder="Type anything, press Enter (again and again)" /><button type="submit">Summon!</button></form>
     <div class="summon-row"><label class="random"><input type="checkbox" checked /> Random size</label></div>
     <div class="list"><span class="list-label">Recent</span><div class="chips recent"></div></div>
     <div class="list"><span class="list-label">Ideas</span><div class="chips ideas"></div></div>
@@ -322,14 +322,16 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>)
   markIdeas();
   renderRecent();
 
-  // The word stays in the field so it can be summoned again; focusing selects it for quick replacing.
+  // The word stays in the field and the field keeps focus, so every Enter summons another one.
+  // Focusing selects the word for quick replacing; Escape leaves the field (keyboard controls work again).
   input.addEventListener("focus", () => input.select());
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") input.blur();
+  });
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const word = input.value.trim();
-    if (!word) return;
-    input.blur();
-    void summon(word);
+    if (word) void summon(word);
   });
 
   if (!serverOnline) {

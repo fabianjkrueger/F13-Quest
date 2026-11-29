@@ -90,7 +90,7 @@ function apply(game: Game, slot: ItemSlot, sprite: LoadedSprite | null) {
   else game.setPickup("heart", sprite);
 }
 
-export function buildPanel(root: HTMLElement, game: Game, serverOnline: boolean, cachedWords: Set<string>) {
+export function buildPanel(root: HTMLElement, game: Game, serverOnline: boolean, cachedWords: Set<string>, theme: string) {
   let loading = 0;
   const saved = readSaved();
 
@@ -213,7 +213,7 @@ export function buildPanel(root: HTMLElement, game: Game, serverOnline: boolean,
     if (slot === "pickup") treasureCard = card;
   }
 
-  root.prepend(summonCard(game, serverOnline, cachedWords));
+  root.prepend(summonCard(game, serverOnline, cachedWords, theme));
 
   // A cached gem replaces the built-in gem as well.
   if (serverOnline && cachedWords.has("gem")) {
@@ -250,7 +250,7 @@ function writeRecent(list: string[]) {
 }
 
 /** Live spawn: generate an enemy from a word and send it into the world. */
-function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>): HTMLElement {
+function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>, initialTheme: string): HTMLElement {
   const card = document.createElement("section");
   card.className = "card summon";
   card.innerHTML = `
@@ -259,6 +259,7 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>)
     <div class="summon-row"><label class="random"><input type="checkbox" checked /> Random size</label></div>
     <div class="list"><span class="list-label">Recent</span><div class="chips recent"></div></div>
     <div class="list"><span class="list-label">Ideas</span><div class="chips ideas"></div></div>
+    <div class="list"><span class="list-label">Theme</span><div class="chips ideas theme-ideas"></div></div>
     <div class="status">Whatever you type walks in from the right as an enemy.</div>`;
   const form = card.querySelector("form")!;
   const input = form.querySelector("input")!;
@@ -266,6 +267,7 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>)
   const zoom = card.querySelector<HTMLButtonElement>(".zoom-btn")!;
   const recentEl = card.querySelector<HTMLElement>(".recent")!;
   const ideas = card.querySelector<HTMLElement>(".ideas")!;
+  const themeIdeas = card.querySelector<HTMLElement>(".theme-ideas")!;
   const status = card.querySelector<HTMLElement>(".status")!;
 
   let recent = readRecent();
@@ -328,8 +330,8 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>)
   };
 
   const markIdeas = () =>
-    ideas.querySelectorAll<HTMLButtonElement>("[data-word]").forEach((b) => b.classList.toggle("cached", cachedWords.has(b.dataset.word!)));
-  for (const word of presets.spawn) {
+    card.querySelectorAll<HTMLButtonElement>(".ideas [data-word]").forEach((b) => b.classList.toggle("cached", cachedWords.has(b.dataset.word!)));
+  const ideaButton = (word: string, parent: HTMLElement) => {
     const b = document.createElement("button");
     b.type = "button";
     b.textContent = word;
@@ -340,9 +342,17 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>)
       void summon(word, false);
       b.blur();
     });
-    ideas.appendChild(b);
-  }
-  markIdeas();
+    parent.appendChild(b);
+  };
+  for (const word of presets.spawn) ideaButton(word, ideas);
+  const showThemeIdeas = (theme: string) => {
+    themeIdeas.replaceChildren();
+    for (const word of (presets.theme as Record<string, string[]>)[theme] ?? []) ideaButton(word, themeIdeas);
+    markIdeas();
+    if (!serverOnline) themeIdeas.querySelectorAll("button").forEach((b) => (b.disabled = true));
+  };
+  showThemeIdeas(initialTheme);
+  window.addEventListener("themechange", (e) => showThemeIdeas((e as CustomEvent<string>).detail));
   renderRecent();
 
   // The word stays in the field and the field keeps focus, so every Enter summons another one.

@@ -11,9 +11,10 @@ import { checkSvg } from "../src/normalize.js";
 
 const presets = JSON.parse(await readFile(path.join(GAME_ROOT, "config", "presets.json"), "utf8")) as Record<
   string,
-  string[]
+  string[] | Record<string, string[]>
 >;
-const words = [...new Set(Object.values(presets).flat())];
+// Lists of words; "theme" maps each theme to its own list.
+const words = [...new Set(Object.values(presets).flatMap((v) => (Array.isArray(v) ? v : Object.values(v).flat())))];
 console.log(`Pregenerating ${words.length} sprites (requests are rate-limited)...`);
 
 let failed = 0;

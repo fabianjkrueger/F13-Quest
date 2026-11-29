@@ -8,7 +8,40 @@ import { buildPanel } from "./panel";
 
 const stage = document.querySelector<HTMLElement>("#stage")!;
 const world = document.querySelector<HTMLElement>("#world")!;
-const game = new Game(world, buildArt(), THEMES.grass!);
+const THEME_KEY = "f13quest.theme";
+let themeName = "grass";
+try {
+  const saved = localStorage.getItem(THEME_KEY);
+  if (saved && THEMES[saved]) themeName = saved;
+} catch {
+  // storage unavailable: default theme
+}
+const game = new Game(world, buildArt(), THEMES[themeName]!);
+
+/** Theme buttons in the header; other parts listen for the "themechange" event. */
+const themeButtons = document.querySelector<HTMLElement>("#themes")!;
+function setTheme(name: string) {
+  themeName = name;
+  game.setTheme(THEMES[name]!);
+  themeButtons.querySelectorAll<HTMLButtonElement>("button").forEach((b) => b.classList.toggle("active", b.dataset.theme === name));
+  try {
+    localStorage.setItem(THEME_KEY, name);
+  } catch {
+    // storage unavailable: the theme is not remembered
+  }
+  window.dispatchEvent(new CustomEvent("themechange", { detail: name }));
+}
+for (const [name, theme] of Object.entries(THEMES)) {
+  const b = document.createElement("button");
+  b.dataset.theme = name;
+  b.textContent = theme.name;
+  b.addEventListener("click", () => {
+    setTheme(name);
+    b.blur();
+  });
+  themeButtons.appendChild(b);
+}
+setTheme(themeName);
 
 /**
  * Fills the stage: the world height fits the stage and the visible width grows
@@ -67,10 +100,10 @@ async function connect() {
     const cache = (await (await fetch("/api/cache")).json()) as { prompt: string }[];
     status.textContent = health.espresso ? "Server: online" : "Server: online, no F13 key";
     status.classList.add("on");
-    buildPanel(panel, game, true, new Set(cache.map((c) => c.prompt)));
+    buildPanel(panel, game, true, new Set(cache.map((c) => c.prompt)), themeName);
   } catch {
     status.textContent = "Server: offline (built-in sprites)";
-    buildPanel(panel, game, false, new Set());
+    buildPanel(panel, game, false, new Set(), themeName);
   }
   fit();
 }

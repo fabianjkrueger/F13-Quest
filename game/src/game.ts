@@ -96,6 +96,7 @@ export class Game {
   private cameraEl: HTMLElement;
   private pendingEl: HTMLElement;
   private paused = false;
+  private layerRoot: HTMLElement;
   private weaponScale = 1;
   /** Visible world width (logical px); objects enter at its right edge. */
   private viewWidth: number = WORLD.width;
@@ -145,16 +146,8 @@ export class Game {
     world.style.height = `${WORLD.height}px`;
 
     this.cameraEl = el("div", "camera", world);
-    const layerRoot = el("div", "layers", this.cameraEl);
-    for (const layer of buildLayers(theme)) {
-      const e = el("div", "layer", layerRoot);
-      e.style.top = `${layer.top}px`;
-      e.style.height = `${WORLD.height - layer.top}px`;
-      e.style.backgroundImage = `url(${layer.url})`;
-      e.style.backgroundSize = `${layer.cols * PIXEL}px ${layer.rows * PIXEL}px`;
-      this.layers.push({ layer, el: e });
-    }
-    world.style.background = skyGradient(theme);
+    this.layerRoot = el("div", "layers", this.cameraEl);
+    this.setTheme(theme);
 
     this.sceneryEl = el("div", "entities scenery", this.cameraEl);
     this.entitiesEl = el("div", "entities", this.cameraEl);
@@ -244,6 +237,21 @@ export class Game {
     if (sprite?.grip) return this.placeWeapon(sprite.url, sprite.w, sprite.h, sprite.grip, true);
     const s = this.art.sword;
     this.placeWeapon(s.url, s.w, s.h, { x: SWORD_GRIP.x * PIXEL, y: SWORD_GRIP.y * PIXEL }, false);
+  }
+
+  /** Rebuilds the sky, background layers and ground in a theme's palette. */
+  setTheme(theme: Theme) {
+    this.layerRoot.replaceChildren();
+    this.layers = [];
+    for (const layer of buildLayers(theme)) {
+      const e = el("div", "layer", this.layerRoot);
+      e.style.top = `${layer.top}px`;
+      e.style.height = `${WORLD.height - layer.top}px`;
+      e.style.backgroundImage = `url(${layer.url})`;
+      e.style.backgroundSize = `${layer.cols * PIXEL}px ${layer.rows * PIXEL}px`;
+      this.layers.push({ layer, el: e });
+    }
+    this.world.style.background = skyGradient(theme);
   }
 
   /** Sets the visible world width (logical px), e.g. to fill a wide window. */

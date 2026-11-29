@@ -54,5 +54,27 @@
     "first aid kit",
     "golden heart",
     "strawberry"
-  ]
+  ],
+  "theme": {
+    "grass": [
+      "cow",
+      "wolf",
+      "knight"
+    ],
+    "lava": [
+      "fire demon",
+      "lava golem",
+      "phoenix"
+    ],
+    "candy": [
+      "gummy bear",
+      "cupcake",
+      "candy cane"
+    ],
+    "space": [
+      "alien",
+      "UFO",
+      "astronaut"
+    ]
+  }
 }

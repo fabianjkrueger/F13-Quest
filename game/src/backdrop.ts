@@ -14,7 +14,27 @@ export interface Layer {
 
 const TAU = Math.PI * 2;
 
+/** Pixel stars instead of clouds (space theme). */
+function stars(t: Theme): Layer {
+  const W = 160;
+  const H = 70;
+  const [c, ctx] = canvas(W, H);
+  const rand = seeded(11);
+  for (let i = 0; i < 55; i++) {
+    const x = Math.floor(rand() * W);
+    const y = Math.floor(rand() * H);
+    ctx.fillStyle = rand() < 0.3 ? t.cloud : t.cloudShade;
+    ctx.fillRect(x, y, 1, 1);
+    if (rand() < 0.12) {
+      ctx.fillRect(x - 1, y, 3, 1);
+      ctx.fillRect(x, y - 1, 1, 3);
+    }
+  }
+  return { url: c.toDataURL(), cols: W, rows: H, top: 0, speed: 0.03 };
+}
+
 function clouds(t: Theme): Layer {
+  if (t.stars) return stars(t);
   const [c, ctx] = canvas(192, 36);
   const rand = seeded(7);
   const blobs = [

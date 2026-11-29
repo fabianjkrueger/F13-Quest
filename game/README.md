@@ -43,7 +43,7 @@ The panel under the game has three cards: **Hat**, **Weapon** and **Treasure** (
 
 ## Live spawn (Summon card)
 
-Type anything and press Summon!: it walks in from the right as an enemy (defeated by an attack, costs a heart on touch). The word stays in the field so it can be summoned again. A placeholder shows at the right edge until the sprite is ready. With **Random size**, the enemy is 0.5x to 3x its base height of 90 px (up to 300 px). The last 10 summons are listed under **Recent**; **Ideas** are preset words (pregenerated with `npm run pregen`).
+Type anything and press Summon!: it walks in from the right as an enemy (defeated by an attack, costs a heart on touch). The word stays in the field so it can be summoned again. A placeholder shows at the right edge until the sprite is ready. With **Random size**, the enemy is 0.5x to 3x its base height of 90 px (up to 300 px). The last 10 typed summons are listed under **Recent** (re-summoning keeps the order); **Ideas** are preset words that do not change the Recent list (pregenerated with `npm run pregen`).
 
 **Zoom 4x** pauses the game and magnifies the area around the last summoned enemy (or the player) for 2.5 s, to compare the vector sprite with the pixel world.
 

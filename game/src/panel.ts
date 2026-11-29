@@ -242,7 +242,8 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>)
     zoom.blur();
   });
 
-  const summon = async (word: string) => {
+  /** `remembered` is false for Ideas: they do not go into (or reorder) the Recent list. */
+  const summon = async (word: string, remembered = true) => {
     const done = game.addPending(word);
     status.className = "status busy";
     status.textContent = `Summoning "${word}" with F13 Espresso...`;
@@ -254,7 +255,7 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>)
       game.showStat(`${sprite.word} · ${statText(sprite)}`);
       cachedWords.add(sprite.word);
       markIdeas();
-      remember(sprite.word);
+      if (remembered) remember(sprite.word);
     } catch (err) {
       const reason = err instanceof SpriteUnavailable ? `${err.code}: ${err.message}` : String(err);
       console.info(`Generated sprite for "${word}" not available (${reason}); nothing spawned.`);
@@ -275,7 +276,7 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>)
     b.dataset.word = word.toLowerCase();
     b.addEventListener("click", () => {
       input.value = word;
-      void summon(word);
+      void summon(word, false);
       b.blur();
     });
     ideas.appendChild(b);

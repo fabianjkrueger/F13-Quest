@@ -337,13 +337,39 @@ body.gallery-page { overflow: auto; }
   text-shadow: 2px 2px 0 var(--ink);
   animation: placeholder-bounce 0.5s steps(2) infinite;
 }
-.summon-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 9px; }
-.summon-row select {
-  font: inherit;
-  padding: 6px;
-  border: 3px solid var(--ink);
-  background: #fffaf0;
-  color: var(--ink);
+.panel { grid-template-columns: minmax(400px, 2fr) repeat(3, minmax(210px, 1fr)); }
+@media (max-width: 1200px) { .panel { grid-template-columns: repeat(2, minmax(0, 1fr)); } .card.summon { grid-column: 1 / -1; } }
+@media (max-width: 700px) { .panel { grid-template-columns: minmax(0, 1fr); } }
+
+.card.summon { background: #ffe9b0; box-shadow: inset -4px -4px 0 #e0b860, inset 4px 4px 0 #fff6d8; }
+.summon-head { display: flex; align-items: center; gap: 8px; }
+.summon-head h2 { font-size: 34px; }
+.zoom-btn { margin-left: auto; font-size: 9px; padding: 6px 8px; }
+.forge.big input { font-size: 14px; padding: 10px; }
+.forge.big button {
+  font-size: 13px;
+  padding: 10px 16px;
+  background: var(--red);
+  color: #fff;
+  box-shadow: inset -3px -3px 0 #7a1c28, inset 3px 3px 0 #e86a70;
 }
-.summon-row label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
-.zoom-btn { margin-left: auto; }
+.forge.big button:hover { background: #d8404a; }
+.summon-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 9px; }
+.seg { display: flex; }
+.seg button { font-size: 8px; padding: 5px 8px; border-width: 2px; }
+.seg button + button { border-left: 0; }
+.random { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+.list { display: flex; gap: 8px; align-items: baseline; }
+.list-label { font-size: 8px; color: #8a6a3a; width: 48px; flex: none; }
+.list .chips { flex: 1; }
+.recent button { background: #7a1c28; }
+.recent button:hover { background: #9a2c38; }
+.recent button small { font-size: 7px; opacity: 0.75; }
+.recent button.cat-hazard { background: #6e6a78; }
+.recent button.cat-pickup { background: #8a6a12; }
+.recent button.cat-scenery { background: #2e7a34; }
+.recent .empty { font-size: 8px; color: #8a6a3a; }
+
+/* Keep the game large: the panel scrolls when the window is short or narrow. */
+.panel { max-height: 40vh; overflow-y: auto; }
+.stage { min-height: 50vh; }

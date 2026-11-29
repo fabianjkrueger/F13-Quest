@@ -29,12 +29,15 @@
   "spawn": {
     "penguin": "enemy",
     "dragon": "enemy",
-    "volcano": "hazard",
-    "star": "pickup",
     "ghost": "enemy",
+    "shark": "enemy",
+    "robot": "enemy",
+    "snowman": "enemy",
+    "teapot": "enemy",
+    "rubber duck": "enemy",
+    "octopus": "enemy",
+    "volcano": "hazard",
     "cactus": "hazard",
-    "treasure chest": "pickup",
-    "windmill": "scenery",
-    "castle": "scenery"
+    "star": "pickup"
   }
 }

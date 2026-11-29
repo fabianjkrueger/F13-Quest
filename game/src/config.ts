@@ -1,5 +1,6 @@
 /** Tunable numbers for the game, in one place. Units: px and seconds. */
-export const WORLD = { width: 1280, height: 720, groundY: 576 } as const;
+/** Logical world size. The visible width grows with wide windows (up to maxWidth); the height is fixed. */
+export const WORLD = { width: 1280, maxWidth: 2560, height: 720, groundY: 576 } as const;
 
 /** Size of one art pixel on screen. */
 export const PIXEL = 5;

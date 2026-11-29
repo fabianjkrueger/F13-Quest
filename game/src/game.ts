@@ -97,6 +97,8 @@ export class Game {
   private pendingEl: HTMLElement;
   private paused = false;
   private weaponScale = 1;
+  /** Visible world width (logical px); objects enter at its right edge. */
+  private viewWidth: number = WORLD.width;
   private lastLive: Entity | null = null;
   private playerEl: HTMLElement;
   private rigEl: HTMLElement;
@@ -139,7 +141,7 @@ export class Game {
     theme: Theme,
   ) {
     world.classList.add("world");
-    world.style.width = `${WORLD.width}px`;
+    world.style.width = `${this.viewWidth}px`;
     world.style.height = `${WORLD.height}px`;
 
     this.cameraEl = el("div", "camera", world);
@@ -242,6 +244,12 @@ export class Game {
     if (sprite?.grip) return this.placeWeapon(sprite.url, sprite.w, sprite.h, sprite.grip, true);
     const s = this.art.sword;
     this.placeWeapon(s.url, s.w, s.h, { x: SWORD_GRIP.x * PIXEL, y: SWORD_GRIP.y * PIXEL }, false);
+  }
+
+  /** Sets the visible world width (logical px), e.g. to fill a wide window. */
+  setViewWidth(width: number) {
+    this.viewWidth = Math.round(Math.min(WORLD.maxWidth, Math.max(WORLD.width, width)));
+    this.world.style.width = `${this.viewWidth}px`;
   }
 
   /** Scales the weapon around its grip (1 = normal); the attack reach scales with it. */
@@ -465,7 +473,7 @@ export class Game {
     const tiles = SPAWN.platformTiles.min + Math.floor(Math.random() * (SPAWN.platformTiles.max - SPAWN.platformTiles.min + 1));
     const sprite = platformSprite(tiles);
     const top = Math.round(rand(SPAWN.platformHeight.min, SPAWN.platformHeight.max));
-    const x = WORLD.width + 20;
+    const x = this.viewWidth + 20;
     const wrap = el("div", "ent cat-platform", this.entitiesEl);
     img(sprite.url, sprite.w, sprite.h, "sprite", wrap);
     this.entities.push({
@@ -494,7 +502,7 @@ export class Game {
     img(sprite.url, sprite.w, sprite.h, `sprite anim-${item.category} ${item.name}${sprite.generated ? " f13" : ""}`, wrap);
     this.entities.push({
       category: item.category,
-      x: WORLD.width + 20 + offsetX,
+      x: this.viewWidth + 20 + offsetX,
       y: WORLD.groundY - sprite.h - lift,
       w: sprite.w,
       h: sprite.h,
@@ -546,7 +554,7 @@ export class Game {
     img(sprite.url, Math.round(w), Math.round(h), `sprite anim-${category} f13`, wrap);
     const e: Entity = {
       category,
-      x: WORLD.width + 20,
+      x: this.viewWidth + 20,
       // Scenery sits slightly into the ground so it does not look like it floats.
       y: WORLD.groundY - h - lift + (category === "scenery" ? h * 0.04 : 0),
       w,
@@ -567,7 +575,7 @@ export class Game {
   zoom() {
     if (this.paused || this.deadTimer > 0) return;
     const live = this.lastLive && !this.lastLive.done && this.entities.includes(this.lastLive) ? this.lastLive : null;
-    const inView = live && live.x < WORLD.width && live.x + live.w > 0;
+    const inView = live && live.x < this.viewWidth && live.x + live.w > 0;
     const fx = inView ? live.x + live.w / 2 : PLAYER.x + 40;
     const fy = inView ? live.y + live.h / 2 : WORLD.groundY - this.py - 40;
     this.paused = true;

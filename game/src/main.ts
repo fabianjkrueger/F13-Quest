@@ -10,13 +10,26 @@ const stage = document.querySelector<HTMLElement>("#stage")!;
 const world = document.querySelector<HTMLElement>("#world")!;
 const game = new Game(world, buildArt(), THEMES.grass!);
 
+/**
+ * Fills the stage: the world height fits the stage and the visible width grows
+ * with wide windows (up to WORLD.maxWidth). Narrow windows keep 1280 x 720, centred.
+ */
 function fit() {
-  const s = Math.min(stage.clientWidth / WORLD.width, stage.clientHeight / WORLD.height);
+  const sw = stage.clientWidth;
+  const sh = stage.clientHeight;
+  let s = sh / WORLD.height;
+  let width = sw / s;
+  if (width < WORLD.width) {
+    s = sw / WORLD.width;
+    width = WORLD.width;
+  }
+  width = Math.min(width, WORLD.maxWidth);
+  game.setViewWidth(width);
   world.style.transform = `scale(${s})`;
-  world.style.left = `${(stage.clientWidth - WORLD.width * s) / 2}px`;
-  world.style.top = `${(stage.clientHeight - WORLD.height * s) / 2}px`;
+  world.style.left = `${(sw - width * s) / 2}px`;
+  world.style.top = `${(sh - WORLD.height * s) / 2}px`;
 }
-window.addEventListener("resize", fit);
+new ResizeObserver(fit).observe(stage);
 fit();
 
 const modeButtons = document.querySelectorAll<HTMLButtonElement>("[data-mode]");

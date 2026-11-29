@@ -20,6 +20,8 @@ export const PLAYER = {
   /** Reach of the weapon in front of the player's hitbox, and how far the swing arc extends above and below it. */
   reach: 80,
   reachAbove: 30,
+  /** Weapon size slider range (1 = normal). The reach scales with it. */
+  weaponScale: { min: 0.5, max: 3, step: 0.1 },
   reachBelow: 60,
   /** Hitbox inside the 80x80 body sprite. */
   hitbox: { x: 18, y: 12, w: 46, h: 66 },

@@ -1,5 +1,6 @@
 /** Customization panel: generate a hat, weapon or treasure from a typed word. */
 import presets from "../config/presets.json";
+import { PLAYER } from "./config";
 import type { Game } from "./game";
 import { loadSprite, SpriteUnavailable, type LoadedSprite, type Slot } from "./sprites";
 
@@ -28,6 +29,42 @@ function save(slot: ItemSlot, word: string | null) {
   } catch {
     // storage unavailable: choices are not remembered
   }
+}
+
+const SCALE_KEY = "f13quest.weaponScale";
+
+/** Slider that scales the weapon (and its reach); the value is remembered in the browser. */
+function weaponSizeSlider(game: Game): HTMLElement {
+  const { min, max, step } = PLAYER.weaponScale;
+  const row = document.createElement("label");
+  row.className = "slider";
+  row.innerHTML = `<span>Size</span><input type="range" /><output></output>`;
+  const range = row.querySelector("input")!;
+  const out = row.querySelector("output")!;
+  range.min = String(min);
+  range.max = String(max);
+  range.step = String(step);
+  let initial = 1;
+  try {
+    initial = Number(localStorage.getItem(SCALE_KEY) ?? 1) || 1;
+  } catch {
+    // storage unavailable: start at normal size
+  }
+  const apply = (value: number, persist: boolean) => {
+    game.setWeaponScale(value);
+    out.textContent = `${Math.round(value * 100)}%`;
+    if (!persist) return;
+    try {
+      localStorage.setItem(SCALE_KEY, String(value));
+    } catch {
+      // storage unavailable: the size lasts for this page only
+    }
+  };
+  range.value = String(initial);
+  apply(Number(range.value), false);
+  range.addEventListener("input", () => apply(Number(range.value), true));
+  range.addEventListener("change", () => range.blur());
+  return row;
 }
 
 /** Player-facing reason for a failed generation. */
@@ -119,7 +156,7 @@ export function buildPanel(root: HTMLElement, game: Game, serverOnline: boolean,
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = text;
-      if (word) b.dataset.word = word;
+      if (word) b.dataset.word = word.toLowerCase();
       b.addEventListener("click", () => {
         onClick();
         b.blur();
@@ -149,6 +186,7 @@ export function buildPanel(root: HTMLElement, game: Game, serverOnline: boolean,
       void generate("gold coin", true);
     }
 
+    if (slot === "weapon") card.insertBefore(weaponSizeSlider(game), status);
     root.appendChild(card);
   }
 

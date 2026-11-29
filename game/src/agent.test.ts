@@ -29,6 +29,11 @@ describe("ruleAgent", () => {
     expect(ruleAgent.decide({ onGround: true, nearest: obj("enemy", 500) })).toBe("run");
   });
 
+  it("attacks earlier with a longer reach", () => {
+    expect(ruleAgent.decide({ onGround: true, nearest: obj("enemy", 250) })).toBe("run");
+    expect(ruleAgent.decide({ onGround: true, nearest: obj("enemy", 250), reach: 200 })).toBe("attack");
+  });
+
   it("runs into pickups on the ground", () => {
     expect(ruleAgent.decide({ onGround: true, nearest: obj("pickup", 20) })).toBe("run");
   });

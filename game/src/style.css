@@ -371,3 +371,7 @@ body.gallery-page { overflow: auto; }
 /* Keep the game large: the panel scrolls when the window is short or narrow. */
 .panel { max-height: 40vh; overflow-y: auto; }
 .stage { min-height: 50vh; }
+
+.slider { display: flex; align-items: center; gap: 8px; font-size: 9px; }
+.slider input { flex: 1; min-width: 0; accent-color: var(--red); }
+.slider output { width: 4em; text-align: right; }

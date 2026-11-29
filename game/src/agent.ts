@@ -17,6 +17,8 @@ export interface ObjectAhead {
 export interface AgentState {
   /** Standing on the ground or on a platform. */
   onGround: boolean;
+  /** Weapon reach in front of the player (px); defaults to the normal reach. */
+  reach?: number;
   nearest: ObjectAhead | null;
 }
 
@@ -59,10 +61,10 @@ export function jumpWindow(top: number, width: number): { min: number; max: numb
 /** Jump over hazards, attack enemies, jump for pickups up in the air, otherwise keep running. */
 export const ruleAgent: Agent = {
   name: "rules",
-  decide({ onGround, nearest }) {
+  decide({ onGround, nearest, reach }) {
     if (!nearest) return "run";
     const { category, distance: d } = nearest;
-    if (category === "enemy" && d <= PLAYER.reach + AGENT.attackLead) return "attack";
+    if (category === "enemy" && d <= (reach ?? PLAYER.reach) + AGENT.attackLead) return "attack";
     if (!onGround) return "run";
     if (category === "hazard") {
       // Jump at the last moment that still clears it; better late than not at all.

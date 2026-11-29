@@ -96,6 +96,7 @@ export class Game {
   private cameraEl: HTMLElement;
   private pendingEl: HTMLElement;
   private paused = false;
+  private weaponScale = 1;
   private lastLive: Entity | null = null;
   private playerEl: HTMLElement;
   private rigEl: HTMLElement;
@@ -243,6 +244,11 @@ export class Game {
     this.placeWeapon(s.url, s.w, s.h, { x: SWORD_GRIP.x * PIXEL, y: SWORD_GRIP.y * PIXEL }, false);
   }
 
+  /** Scales the weapon around its grip (1 = normal); the attack reach scales with it. */
+  setWeaponScale(scale: number) {
+    this.weaponScale = Math.min(PLAYER.weaponScale.max, Math.max(PLAYER.weaponScale.min, scale));
+  }
+
   /** Replaces a pickup's sprite (e.g. "coin") for future spawns, or restores the built-in one with null. */
   setPickup(name: "coin" | "gem", sprite: LoadedSprite | null) {
     const item = this.pool.find((p) => p.name === name)!;
@@ -315,7 +321,7 @@ export class Game {
       if (e.category !== "pickup" && (!threat || distance < threat.distance)) threat = candidate;
     }
     if (threat && threat.distance <= AGENT.threatFocus) nearest = threat;
-    return { onGround: this.onGround, nearest };
+    return { onGround: this.onGround, nearest, reach: PLAYER.reach * this.weaponScale };
   }
 
   private update(dt: number) {
@@ -391,7 +397,7 @@ export class Game {
 
     // entities
     const p = this.playerBox();
-    const reach: Box = { x: p.x, y: p.y - PLAYER.reachAbove, w: p.w + PLAYER.reach, h: p.h + PLAYER.reachAbove + PLAYER.reachBelow };
+    const reach: Box = { x: p.x, y: p.y - PLAYER.reachAbove, w: p.w + PLAYER.reach * this.weaponScale, h: p.h + PLAYER.reachAbove + PLAYER.reachBelow };
     for (const e of this.entities) {
       if (e.done) continue;
       e.x -= (PHYSICS.scrollSpeed * e.speed + e.walk) * dt;
@@ -650,7 +656,7 @@ export class Game {
       const eased = 1 - (1 - t) ** 3;
       angle = PLAYER.weaponSwing.from + (PLAYER.weaponSwing.to - PLAYER.weaponSwing.from) * eased;
     }
-    this.weaponEl.style.transform = `rotate(${angle}deg)`;
+    this.weaponEl.style.transform = `rotate(${angle}deg) scale(${this.weaponScale})`;
 
     for (const e of this.entities) {
       if (!e.done) e.el.style.transform = `translate(${Math.round(e.x)}px, ${Math.round(e.y)}px)`;

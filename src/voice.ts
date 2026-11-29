@@ -27,6 +27,40 @@ export function levelLine(level: number, previous: LevelStats | null): string {
 }
 
 let playing = false;
+/** A line the browser refused to play (no click or key press yet); retried on the first one. */
+let blocked: { audio: HTMLAudioElement; url: string; text: string; at: number; onShow?: (text: string) => void } | null = null;
+const BLOCKED_MAX_AGE_MS = 20_000;
+
+/** Plays the audio; resolves true when it played to the end, false when the browser blocked it. */
+function playAudio(audio: HTMLAudioElement): Promise<boolean> {
+  return new Promise((resolve) => {
+    audio.onended = () => resolve(true);
+    audio.onerror = () => resolve(true);
+    audio.play().catch(() => resolve(false));
+  });
+}
+
+async function playLine(audio: HTMLAudioElement, url: string, text: string, onShow?: (text: string) => void) {
+  // The caption appears only when the line is really audible.
+  audio.onplaying = () => onShow?.(text);
+  const played = await playAudio(audio);
+  if (played) URL.revokeObjectURL(url);
+  else blocked = { audio, url, text, at: Date.now(), onShow };
+}
+
+/** Plays a line that was blocked before the first user gesture, if it is still recent. */
+function retryBlocked() {
+  const b = blocked;
+  blocked = null;
+  if (!b) return;
+  if (isMuted() || Date.now() - b.at > BLOCKED_MAX_AGE_MS || playing) {
+    URL.revokeObjectURL(b.url);
+    return;
+  }
+  playing = true;
+  void playLine(b.audio, b.url, b.text, b.onShow).finally(() => (playing = false));
+}
+for (const ev of ["pointerdown", "keydown"]) window.addEventListener(ev, retryBlocked, { capture: true });
 
 /** Speaks a line unless sound is off or another line is still playing. Failures are silent. */
 export async function say(text: string, onShow?: (text: string) => void): Promise<void> {
@@ -43,12 +77,7 @@ export async function say(text: string, onShow?: (text: string) => void): Promis
     const url = URL.createObjectURL(await res.blob());
     const audio = new Audio(url);
     audio.volume = 0.9;
-    onShow?.(text);
-    await new Promise<void>((resolve) => {
-      audio.onended = audio.onerror = () => resolve();
-      audio.play().catch(() => resolve()); // browsers block audio before the first click or key press
-    });
-    URL.revokeObjectURL(url);
+    await playLine(audio, url, text, onShow);
   } catch (err) {
     console.info(`Spoken line not available (${err instanceof Error ? err.message : String(err)}).`);
   } finally {

@@ -258,8 +258,10 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>)
       recentEl.appendChild(b);
     }
   };
+  // New summons go to the front; summoning one that is already listed keeps the order.
   const remember = (word: string, c: Category) => {
-    recent = [{ word, category: c }, ...recent.filter((r) => !(r.word === word && r.category === c))].slice(0, RECENT_MAX);
+    if (recent.some((r) => r.word === word && r.category === c)) return;
+    recent = [{ word, category: c }, ...recent].slice(0, RECENT_MAX);
     writeRecent(recent);
     renderRecent();
   };

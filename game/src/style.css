@@ -365,6 +365,8 @@ body.gallery-page { overflow: auto; }
 .recent button { background: #7a1c28; }
 .recent button:hover { background: #9a2c38; }
 .recent .empty { font-size: 8px; color: #8a6a3a; }
+.summon .chips { gap: 3px; }
+.summon .chips button { font-size: 7px; padding: 4px 5px; }
 
 /* Keep the game large: the panel scrolls when the window is short or narrow. */
 .panel { max-height: 40vh; overflow-y: auto; }

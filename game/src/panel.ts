@@ -271,7 +271,8 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>)
     const b = document.createElement("button");
     b.type = "button";
     b.textContent = word;
-    b.dataset.word = word;
+    // Cached prompts are stored lower-case.
+    b.dataset.word = word.toLowerCase();
     b.addEventListener("click", () => {
       input.value = word;
       void summon(word);

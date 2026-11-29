@@ -121,7 +121,6 @@ export class Game {
   private weaponScale = 1;
   /** Visible world width (logical px); objects enter at its right edge. */
   private viewWidth: number = WORLD.width;
-  private lastLive: Entity | null = null;
   private playerEl: HTMLElement;
   private rigEl: HTMLElement;
   private weaponEl: HTMLElement;
@@ -647,7 +646,6 @@ export class Game {
       done: false,
     };
     this.entities.push(e);
-    this.lastLive = e;
     play("summon");
     this.spawnTimer = Math.max(this.spawnTimer, LIVE.spawnerPause);
     return h / rule.base;
@@ -656,14 +654,24 @@ export class Game {
   /** Pauses the game and magnifies the scene around the last live object (or the player), then resumes. */
   zoom() {
     if (this.paused || this.deadTimer > 0) return;
-    const live = this.lastLive && !this.lastLive.done && this.entities.includes(this.lastLive) ? this.lastLive : null;
-    const inView = live && live.x < this.viewWidth && live.x + live.w > 0;
-    const fx = inView ? live.x + live.w / 2 : PLAYER.x + 40;
-    const fy = inView ? live.y + live.h / 2 : WORLD.groundY - this.py - 40;
+    // Target: the most recently summoned enemy that is on screen, otherwise the player.
+    const W = this.viewWidth;
+    const H = WORLD.height;
+    const visible = (e: Entity) => !e.done && e.el.classList.contains("live") && e.x + e.w * 0.25 > 0 && e.x + e.w * 0.75 < W;
+    const live = [...this.entities].reverse().find(visible);
+    const box = live
+      ? { x: live.x, y: live.y, w: live.w, h: live.h }
+      : { x: PLAYER.x, y: WORLD.groundY - this.art.knight.h - this.py - 30, w: 80, h: 110 };
+    const { fill, minScale, maxScale } = LIVE.zoom;
+    const s = Math.min(maxScale, Math.max(minScale, (H * fill) / box.h));
+    // Centre the target, then keep the view inside the world (no empty edges).
+    const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+    const tx = clamp(W / 2 - (box.x + box.w / 2) * s, W - W * s, 0);
+    const ty = clamp(H * 0.5 - (box.y + box.h / 2) * s, H - H * s, 0);
     this.paused = true;
-    this.cameraEl.style.transformOrigin = `${fx}px ${fy}px`;
+    this.cameraEl.style.transformOrigin = "0 0";
     this.cameraEl.classList.add("zoomed");
-    this.cameraEl.style.transform = `scale(${LIVE.zoom.scale})`;
+    this.cameraEl.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
     setTimeout(() => {
       this.cameraEl.style.transform = "";
       setTimeout(() => {
@@ -757,7 +765,6 @@ export class Game {
     for (const e of this.entities) e.el.remove();
     this.entitiesEl.replaceChildren();
     this.sceneryEl.replaceChildren();
-    this.lastLive = null;
     this.entities = [];
     this.distance = 0;
     this.bonus = 0;

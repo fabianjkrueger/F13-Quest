@@ -257,7 +257,7 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>,
   const card = document.createElement("section");
   card.className = "card summon";
   card.innerHTML = `
-    <div class="summon-head"><h2>Summon a Monster</h2><button type="button" class="zoom-btn">Zoom 4x</button></div>
+    <div class="summon-head"><h2>Summon a Monster</h2><button type="button" class="zoom-btn" title="Pause and magnify the last summoned enemy">Zoom</button></div>
     <form class="forge big"><input maxlength="80" autocomplete="off" spellcheck="false" placeholder="Type anything, hit Enter" /><button type="submit">Summon!</button></form>
     <div class="summon-row">
       <label class="random"><input type="checkbox" checked /> Random size</label>

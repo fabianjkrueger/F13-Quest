@@ -23,7 +23,7 @@ Optional, before a demo: `npm run pregen` generates every preset word in `config
 | Where | What |
 | --- | --- |
 | Header | **Manual / Rules / Gemini** control, **theme** (Grass, Lava, Candy, Space), **Sound** on/off, **Gallery** link |
-| Summon a Monster | Type anything and press Enter: it walks in from the right as an enemy. The word stays in the field, so every Enter summons another one (Escape leaves the field). **Random size** makes enemies 0.5x to 3.5x their base size. **Recent** keeps your last 10 typed summons, **Ideas** and **Theme** hold preset words. **Auto-summon from cache** (on/off) sends a random already generated monster (from Ideas, theme ideas and Recent) every 3 to 6 s, without new generation. **Zoom 4x** pauses and magnifies the last summoned enemy next to the pixel world. |
+| Summon a Monster | Type anything and press Enter: it walks in from the right as an enemy. The word stays in the field, so every Enter summons another one (Escape leaves the field). **Random size** makes enemies 0.5x to 3.5x their base size. **Recent** keeps your last 10 typed summons, **Ideas** and **Theme** hold preset words. **Auto-summon from cache** (on/off) sends a random already generated monster (from Ideas, theme ideas and Recent) every 3 to 6 s, without new generation. **Zoom** pauses and magnifies the last summoned enemy on screen (centred, up to 4x) next to the pixel world. |
 | Hat | Generate a hat that sits on the knight's head |
 | Weapon | Generate a weapon; the **Size** slider (50% to 600%) scales it and its reach |
 | Treasure | Generate the sprite used for coins; the **Heart** part sets the look of heart pickups, and **Spawn heart** drops one in |
@@ -49,7 +49,7 @@ Game rules: three hearts; enemies and hazards cost one on touch; attacks defeat 
 3. **Weapon**: click `astronaut`, then drag **Size** to about 300%. The knight now attacks with a giant astronaut.
 4. **Summon live**: ask the audience for a word, type it in **Summon a Monster** and press Enter. A `?` placeholder waits at the right edge while F13 generates it (new words take roughly 10 to 90 s), then it walks in as an enemy.
 5. While it generates, click a few **Ideas** (`penguin`, `the water cycle`, `the Brandenburg Gate`) and press Enter on a word several times to send a crowd.
-6. **Zoom 4x**: the vector enemy stays sharp next to the blocky pixel trees.
+6. **Zoom**: the vector enemy stays sharp next to the blocky pixel trees.
 7. **Theme**: switch to **Space** and summon `alien` from the Theme row, or **Lava** with `fire demon`.
 8. **Treasure**: click `bitcoin`; coins become bitcoins. **Spawn heart** drops a heart the AI collects.
 9. **Gallery** (header link): every generated sprite with its prompt, time and size.

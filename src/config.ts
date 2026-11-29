@@ -231,7 +231,8 @@ export const LIVE = {
   pickupScore: 30,
   /** Pause the built-in spawner for this long after a live object appears. */
   spawnerPause: 0.9,
-  zoom: { scale: 4, hold: 2.5 },
+  /** Zoom: the target fills about `fill` of the view height, magnified between minScale and maxScale. */
+  zoom: { fill: 0.6, minScale: 1.5, maxScale: 4, hold: 2.5 },
 } as const;
 /** A weapon wider than this ratio is turned upright (its right end becomes the grip). */
 export const WEAPON_ROTATE_RATIO = 1.3;

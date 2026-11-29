@@ -60,6 +60,8 @@ Fill in `.env`:
 | `GRADIUM_API_KEY` | the knight's voice (Gradium Text-to-Speech) |
 | `VONAGE_API_KEY`, `VONAGE_API_SECRET` | login with two-factor SMS code and the shared Hall of Fame (Vonage Verify) |
 
+**Getting the Vonage key:** at [dashboard.vonage.com](https://dashboard.vonage.com), the start page (or **API Settings**) shows the API key and secret. Trial accounts can only send SMS to the number you registered with, or to numbers added under **Test numbers**.
+
 All are optional. Without them, the game runs with built-in sprites and the Rules player. Keys stay on the local server and are never sent to the browser.
 
 ```bash
@@ -159,6 +161,7 @@ There are well over a hundred line variants, in `src/lines.ts`. A line doesn't c
 - **Flow:** a player enters a knight name and a mobile number. The server starts a verification (`POST /v2/verify`, SMS channel, 6-digit code, brand "F13 Quest"), and the player types the code from the SMS, which the server checks (`POST /v2/verify/{request_id}`).
 - **After a correct code:** the player gets a 7-day session, and their runs are saved to the shared leaderboard.
 - **Credentials:** the API key and secret stay on the server (Basic auth). Phone numbers are not stored.
+- **Tested:** with a real SMS on a Vonage trial account, from sending the code to login and saving a score.
 
 ### Aikido Security
 

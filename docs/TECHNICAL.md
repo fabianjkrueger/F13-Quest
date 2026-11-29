@@ -126,7 +126,9 @@ The main cause of the gap is reaction delay: an answer arrives 60 to 180 px of m
 - **Accounts:** the account key is an HMAC-SHA256 of the phone number with a server secret (`data/secret`). The number itself is never stored. The knight name is stored per account.
 - **Sessions:** 32 random bytes in an `HttpOnly`, `SameSite=Strict` cookie (`Secure` over HTTPS), valid 7 days. The server stores only the token's SHA-256.
 - **Storage:** `data/accounts.json` and `data/secret`, git-ignored, file mode 600. At most 500 scores are kept.
-- **Testing:** unit tests stub `fetch` to simulate Vonage's responses. The full flow was checked in Chrome against a local stand-in for the Verify API, using `VONAGE_BASE_URL`, so no real SMS was sent.
+- **Testing:** unit tests stub `fetch` to simulate Vonage's responses. The full flow (wrong code, right code, session after reload, logout, Hall of Fame) was first checked in Chrome against a local stand-in for the Verify API, using `VONAGE_BASE_URL`, and then confirmed with a real SMS on a Vonage trial account.
+- **Setup:** API key and secret from the Vonage dashboard go into `.env`. A quick credential check that sends no SMS: `GET https://rest.nexmo.com/account/get-balance?api_key=…&api_secret=…`. Trial accounts only deliver SMS to the registered number or to numbers listed under **Test numbers**.
+- **Costs:** every code request sends one SMS, paid from the Vonage balance. That is why code requests are limited to 5 per 15 minutes per client.
 
 ## 7. Server API (this project)
 

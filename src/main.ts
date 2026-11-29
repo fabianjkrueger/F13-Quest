@@ -3,7 +3,7 @@ import "@fontsource/jacquard-12";
 import "./style.css";
 import { buildArt } from "./art";
 import { THEMES, WORLD } from "./config";
-import { Game, type Mode } from "./game";
+import { Game, type Mode, type RemoteDecision } from "./game";
 import { buildPanel } from "./panel";
 import { setMuted, unlockAudio } from "./sound";
 
@@ -77,7 +77,7 @@ modeButtons.forEach((b) =>
     b.blur();
   }),
 );
-setMode("ai");
+setMode("rules");
 
 window.addEventListener("keydown", (e) => {
   if (e.target instanceof HTMLInputElement) return;
@@ -119,12 +119,33 @@ soundBtn.addEventListener("click", () => {
 });
 for (const ev of ["pointerdown", "keydown"]) window.addEventListener(ev, unlockAudio, { capture: true });
 
+/** Gemini mode: decisions come from the server's /api/decide (Gemini Decision 1). */
+function enableGemini() {
+  game.remoteDecide = async (state) => {
+    const res = await fetch("/api/decide", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(state),
+      signal: AbortSignal.timeout(1200),
+    });
+    if (!res.ok) throw new Error(res.status === 429 ? "rate limited" : `decide failed: HTTP ${res.status}`);
+    return (await res.json()) as RemoteDecision;
+  };
+  const b = document.querySelector<HTMLButtonElement>("[data-mode=gemini]")!;
+  b.disabled = false;
+  b.title = "Decisions by Gemini Decision 1";
+}
+
 // The game runs without the server; generated sprites need it.
 async function connect() {
   const status = document.querySelector<HTMLElement>("#server-status")!;
   const panel = document.querySelector<HTMLElement>("#panel")!;
   try {
-    const health = (await (await fetch("/api/health", { signal: AbortSignal.timeout(3000) })).json()) as { espresso: boolean };
+    const health = (await (await fetch("/api/health", { signal: AbortSignal.timeout(3000) })).json()) as {
+      espresso: boolean;
+      decisions: boolean;
+    };
+    if (health.decisions) enableGemini();
     const cache = (await (await fetch("/api/cache")).json()) as { prompt: string }[];
     status.textContent = health.espresso ? "Server: online" : "Server: online, no F13 key";
     status.classList.add("on");

@@ -65,6 +65,11 @@ export const AGENT = {
   jumpMargin: 6,
   /** Summoned hazards are narrowed until a jump clears them with at least this much room (px). */
   hazardSlack: 30,
+  /** Remote decision model (Gemini): minimum time between requests (s), and no request while nothing is this close (px). */
+  remoteInterval: 0.4,
+  remoteIdleDistance: 600,
+  /** Initial guess of the request round trip (s); the measured average replaces it. */
+  remoteLatency: 0.35,
   /** A threat closer than this is reported as "nearest" even when a pickup is closer. */
   threatFocus: 160,
   /** Attack when an enemy's gap is below reach + this lead. */

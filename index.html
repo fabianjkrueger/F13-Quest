@@ -11,10 +11,11 @@
       <h1><span class="f13">F13</span>Quest</h1>
       <div class="modes" role="group" aria-label="Control mode">
         <button data-mode="manual">Manual</button>
-        <button data-mode="ai">AI</button>
+        <button data-mode="rules">Rules</button>
+        <button data-mode="gemini" disabled title="Needs the server with GEMINI_API_KEY">Gemini</button>
       </div>
       <div class="modes themes" role="group" aria-label="Theme" id="themes"></div>
-      <p class="hint">Space / Up: jump &nbsp;·&nbsp; J / Right Ctrl: attack</p>
+      <p class="hint" title="Manual mode: Space or Up to jump, J or Right Ctrl to attack">Space: jump · J: attack</p>
       <span class="server" id="server-status"></span>
       <button type="button" id="sound" class="sound-btn">Sound on</button>
       <a class="gallery-link" href="/gallery.html" target="_blank">Gallery</a>

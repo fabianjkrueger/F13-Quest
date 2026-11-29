@@ -10,7 +10,7 @@ Requirements: Node 20 or newer.
 
 ```bash
 npm install
-cp .env.example .env      # then set ESPRESSO_API_KEY
+cp .env.example .env      # then set ESPRESSO_API_KEY (and GEMINI_API_KEY for the Gemini mode)
 npm run dev               # open http://localhost:5173
 ```
 
@@ -22,7 +22,7 @@ Optional, before a demo: `npm run pregen` generates every preset word in `config
 
 | Where | What |
 | --- | --- |
-| Header | **Manual / AI** control, **theme** (Grass, Lava, Candy, Space), **Sound** on/off, **Gallery** link |
+| Header | **Manual / Rules / Gemini** control, **theme** (Grass, Lava, Candy, Space), **Sound** on/off, **Gallery** link |
 | Summon a Monster | Type anything and press Enter: it walks in from the right as an enemy. The word stays in the field, so every Enter summons another one (Escape leaves the field). **Random size** makes enemies 0.5x to 3.5x their base size. **Recent** keeps your last 10 typed summons, **Ideas** and **Theme** hold preset words. **Zoom 4x** pauses and magnifies the last summoned enemy next to the pixel world. |
 | Hat | Generate a hat that sits on the knight's head |
 | Weapon | Generate a weapon; the **Size** slider (50% to 600%) scales it and its reach |
@@ -32,11 +32,19 @@ Each card shows the generation time and SVG size ("Generated with F13 Espresso Â
 
 Game rules: three hearts; enemies and hazards cost one on touch; attacks defeat enemies; coins, gems and hearts are collected by touching them. Every 30 seconds the level goes up (more enemies and hazards, faster enemies). Manual keys: Space or Up to jump, J or Right Ctrl to attack.
 
-The AI is a small rule-based agent (`src/agent.ts`): it attacks enemies in reach, jumps over hazards at a moment computed from their size and the jump physics, and jumps for pickups in the air. It decides every 100 ms.
+### Who plays: Rules or Gemini
+
+- **Rules** is a small rule-based agent (`src/agent.ts`): it attacks enemies in reach, jumps over hazards at a moment computed from their size and the jump physics, and jumps for pickups in the air. It decides every 100 ms, locally.
+- **Gemini** asks **Gemini Decision 1** (Google's Gemini Decisions API, model `gemini-decision-1`) through the server route `/api/decide`. The game state (nearest object: kind, distance, size, height; on the ground or in the air; weapon reach) is sent as a short text with one `choice` question whose options are `run`, `jump` and `attack`, each with a description of when it fits. The model returns the chosen option and a probability for each option.
+  - Requests never block the game: one at a time, at least 0.4 s apart, applied when the answer arrives. The state is predicted ahead by the measured round trip (about 0.2 to 0.6 s), so the answer matches where things are when it lands.
+  - No request is sent while nothing is within 600 px ahead (the knight keeps running).
+  - When a request fails, takes longer than 800 ms, or the rate limit is reached (free tier: 200 requests per minute), the rule-based agent decides that moment; the HUD shows "rules: fallback" or "rules: rate limited". After a rate-limit answer the server pauses requests for the time Google returns.
+  - The HUD shows the chosen action, its probability, the round-trip time, the number of calls and fallbacks.
+  - Needs `GEMINI_API_KEY` (Google AI Studio) in `.env`; without it the Gemini button stays disabled.
 
 ## Demo script (about 3 minutes)
 
-1. **Open the game** in AI mode. The knight plays by itself in a pixel world built in code.
+1. **Open the game** in Rules mode. The knight plays by itself in a pixel world built in code. Switch to **Gemini**: now Gemini Decision 1 chooses every move; the HUD shows its choice, probability and response time.
 2. **Hat**: click `wizard hat`. A generated SVG hat appears on the pixel knight; the HUD shows generation time and size.
 3. **Weapon**: click `astronaut`, then drag **Size** to about 300%. The knight now attacks with a giant astronaut.
 4. **Summon live**: ask the audience for a word, type it in **Summon a Monster** and press Enter. A `?` placeholder waits at the right edge while F13 generates it (new words take roughly 10 to 90 s), then it walks in as an enemy.
@@ -70,7 +78,7 @@ When F13 returns an error (for example `generation_failed`) the card says the wo
 
 ```
 config/       prompt template, preset words
-server/       Express API: Espresso client, disk cache, routes
+server/       Express API: Espresso client, disk cache, Gemini Decisions client, routes
 scripts/      pregen and smoke-test scripts
 src/          game client
   config.ts     tunable numbers (physics, spawning, sizes, themes)

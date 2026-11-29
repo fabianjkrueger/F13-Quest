@@ -1,5 +1,6 @@
 import express, { type Response } from "express";
 import { normalizeSvg, RejectedSvg } from "../src/normalize.js";
+import { decide, DecideError, type DecideState } from "./decide.js";
 import { deleteCached, getSvg, isCacheKey, listCache, readCached, cacheKey } from "./cache.js";
 import { env } from "./env.js";
 import { EspressoError } from "./espresso.js";
@@ -9,7 +10,7 @@ const app = express();
 app.use(express.json({ limit: "32kb" }));
 
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, espresso: Boolean(env.espressoKey) });
+  res.json({ ok: true, espresso: Boolean(env.espressoKey), decisions: Boolean(env.geminiKey) });
 });
 
 function sendError(res: Response, status: number, code: string, message: string) {
@@ -38,6 +39,31 @@ app.get("/api/sprite", async (req, res) => {
       console.warn(`Espresso request for "${prompt}" failed: ${err.status} ${err.code} ${err.message}`);
       const status = err.status === 422 ? 422 : err.code === "no_key" ? 503 : 502;
       return sendError(res, status, err.code, err.message);
+    }
+    console.error(err);
+    return sendError(res, 500, "internal", "Unexpected error.");
+  }
+});
+
+/** POST /api/decide { onGround, nearest, reach } -> { action, probabilities, confidence, ms } */
+app.post("/api/decide", async (req, res) => {
+  const s = req.body as Partial<DecideState> | undefined;
+  const n = s?.nearest;
+  const valid =
+    s &&
+    typeof s.onGround === "boolean" &&
+    typeof s.reach === "number" &&
+    (n === null ||
+      (n !== undefined &&
+        ["enemy", "hazard", "pickup"].includes(n.category) &&
+        [n.distance, n.width, n.height, n.elevation].every((v) => typeof v === "number" && Number.isFinite(v))));
+  if (!valid) return sendError(res, 400, "invalid_state", "Expected { onGround, nearest, reach }.");
+  try {
+    res.json(await decide(s as DecideState));
+  } catch (err) {
+    if (err instanceof DecideError) {
+      console.warn(`Decision request failed: ${err.status} ${err.message}`);
+      return sendError(res, err.status, "decide_failed", err.message);
     }
     console.error(err);
     return sendError(res, 500, "internal", "Unexpected error.");

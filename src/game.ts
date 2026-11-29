@@ -27,7 +27,14 @@ interface SpriteImage {
   generated?: boolean;
 }
 
-export type Mode = "manual" | "ai";
+/** Manual keyboard control, the rule-based agent, or the remote decision model (Gemini Decision 1). */
+export type Mode = "manual" | "rules" | "gemini";
+
+/** Answer of the remote decision model. */
+export interface RemoteDecision {
+  action: Action;
+  probabilities: Record<Action, number>;
+}
 
 interface PoolItem {
   name: string;
@@ -88,8 +95,11 @@ function img(src: string, w: number, h: number, className: string, parent?: HTML
 }
 
 export class Game {
-  mode: Mode = "ai";
+  mode: Mode = "rules";
   agent: Agent = ruleAgent;
+  /** Asks the remote decision model; set by the page when the server offers it. */
+  remoteDecide: ((state: AgentState) => Promise<RemoteDecision>) | null = null;
+  private remote = { inFlight: false, latency: AGENT.remoteLatency as number, lastMs: 0, prob: 0, calls: 0, fallbacks: 0, note: "" };
 
   private layers: { layer: Layer; el: HTMLElement }[] = [];
   private entitiesEl: HTMLElement;
@@ -217,6 +227,8 @@ export class Game {
   setMode(mode: Mode) {
     this.mode = mode;
     this.lastAction = "run";
+    this.decisionTimer = 0;
+    this.remote.note = "";
   }
 
   /** Keyboard input; ignored in AI mode. */
@@ -319,8 +331,11 @@ export class Game {
     return { x: e.x + (e.w - w) / 2, y: e.y + (e.h - h) / 2, w, h };
   }
 
-  /** The state the decision model sees: the nearest object ahead (a close threat wins over a pickup). */
-  agentState(): AgentState {
+  /**
+   * The state the decision model sees: the nearest object ahead (a close threat wins over a pickup).
+   * With `lookahead` (s), distances are predicted that far into the future.
+   */
+  agentState(lookahead = 0): AgentState {
     const p = this.playerBox();
     let nearest: AgentState["nearest"] = null;
     let threat: AgentState["nearest"] = null;
@@ -328,7 +343,7 @@ export class Game {
       if (e.done || e.category === "scenery" || e.category === "platform") continue;
       const b = this.hitbox(e);
       if (b.x + b.w < p.x) continue;
-      const distance = Math.round(b.x - (p.x + p.w));
+      const distance = Math.round(b.x - (p.x + p.w) - (PHYSICS.scrollSpeed * e.speed + e.walk) * lookahead);
       const candidate = {
         category: e.category,
         distance,
@@ -368,13 +383,15 @@ export class Game {
     }
 
     // decision model
-    if (this.mode === "ai") {
+    if (this.mode === "rules") {
       this.decisionTimer -= dt;
       if (this.decisionTimer <= 0) {
         this.decisionTimer = AGENT.decisionInterval;
         this.lastAction = this.agent.decide(this.agentState());
         this.perform(this.lastAction);
       }
+    } else if (this.mode === "gemini") {
+      this.askRemote(dt);
     }
 
     // player: ground, one-way platforms (land from above only)
@@ -448,6 +465,47 @@ export class Game {
   /** Spawns a heart pickup (restores one heart) at the right edge. */
   spawnHeart() {
     this.spawn(this.pool.find((p) => p.name === "heart")!, pick([0, 60, 120]));
+  }
+
+  /**
+   * Remote decisions never block the loop: one request at a time; the answer is applied when it
+   * arrives. The state sent is predicted ahead by the measured round trip. When a request fails or
+   * times out, the rule-based agent decides that moment instead.
+   */
+  private askRemote(dt: number) {
+    this.decisionTimer -= dt;
+    if (!this.remoteDecide || this.remote.inFlight || this.decisionTimer > 0) return;
+    this.decisionTimer = AGENT.remoteInterval;
+    const state = this.agentState(this.remote.latency);
+    if (!state.nearest || state.nearest.distance > AGENT.remoteIdleDistance) {
+      this.lastAction = "run";
+      this.remote.note = "idle";
+      return;
+    }
+    this.remote.inFlight = true;
+    const t0 = performance.now();
+    this.remoteDecide(state)
+      .then((d) => {
+        const s = (performance.now() - t0) / 1000;
+        this.remote.latency = Math.min(0.8, Math.max(0.1, this.remote.latency * 0.8 + s * 0.2));
+        this.remote.lastMs = Math.round(s * 1000);
+        this.remote.calls++;
+        if (this.mode !== "gemini") return;
+        this.lastAction = d.action;
+        this.remote.prob = d.probabilities[d.action] ?? 0;
+        this.remote.note = "";
+        this.perform(d.action);
+      })
+      .catch((err: unknown) => {
+        this.remote.fallbacks++;
+        if (this.mode !== "gemini") return;
+        this.lastAction = ruleAgent.decide(this.agentState());
+        this.remote.note = err instanceof Error && err.message === "rate limited" ? "rate limited" : "fallback";
+        this.perform(this.lastAction);
+      })
+      .finally(() => {
+        this.remote.inFlight = false;
+      });
   }
 
   private overPlatform(e: Entity) {
@@ -707,7 +765,15 @@ export class Game {
         Math.max(this.best, score),
       ).padStart(6, "0")}</span><br><span class="level">LEVEL ${this.level}</span><br><span class="time">TIME ${time}</span>`;
     }
-    const readout = this.mode === "ai" ? `AI · ${this.agent.name} · ${this.lastAction}` : "MANUAL";
+    const r = this.remote;
+    const readout =
+      this.mode === "manual"
+        ? "MANUAL"
+        : this.mode === "rules"
+          ? `AI · rules · ${this.lastAction}`
+          : `GEMINI · ${
+              r.note === "idle" ? "run (idle)" : r.note === "fallback" || r.note === "rate limited" ? `${this.lastAction} (rules: ${r.note === "fallback" ? "fallback" : "rate limited"})` : `${this.lastAction} ${Math.round(r.prob * 100)}%`
+            } · ${r.lastMs} ms · ${r.calls} calls${r.fallbacks ? ` · ${r.fallbacks} fallbacks` : ""}`;
     if (this.shown.action !== readout) {
       this.shown.action = readout;
       this.agentEl.textContent = readout;

@@ -23,7 +23,7 @@ Optional, before a demo: `npm run pregen` generates every preset word in `config
 | Where | What |
 | --- | --- |
 | Header | **Manual / Rules / Gemini** control, **theme** (Grass, Lava, Candy, Space), **Sound** on/off, **Gallery** link |
-| Summon a Monster | Type anything and press Enter: it walks in from the right as an enemy. The word stays in the field, so every Enter summons another one (Escape leaves the field). **Random size** makes enemies 0.5x to 3.5x their base size. **Recent** keeps your last 10 typed summons, **Ideas** and **Theme** hold preset words. **Zoom 4x** pauses and magnifies the last summoned enemy next to the pixel world. |
+| Summon a Monster | Type anything and press Enter: it walks in from the right as an enemy. The word stays in the field, so every Enter summons another one (Escape leaves the field). **Random size** makes enemies 0.5x to 3.5x their base size. **Recent** keeps your last 10 typed summons, **Ideas** and **Theme** hold preset words. **Auto-summon from cache** (on/off) sends a random already generated monster (from Ideas, theme ideas and Recent) every 3 to 6 s, without new generation. **Zoom 4x** pauses and magnifies the last summoned enemy next to the pixel world. |
 | Hat | Generate a hat that sits on the knight's head |
 | Weapon | Generate a weapon; the **Size** slider (50% to 600%) scales it and its reach |
 | Treasure | Generate the sprite used for coins; the **Heart** part sets the look of heart pickups, and **Spawn heart** drops one in |

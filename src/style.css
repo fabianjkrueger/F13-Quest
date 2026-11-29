@@ -359,7 +359,7 @@ body.gallery-page { overflow: auto; }
 }
 .forge.big button:hover { background: #d8404a; }
 .summon-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 9px; }
-.random { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+.random, .auto { display: flex; align-items: center; gap: 4px; cursor: pointer; }
 .list { display: flex; gap: 8px; align-items: baseline; }
 .list-label { font-size: 8px; color: #8a6a3a; width: 48px; flex: none; }
 .list .chips { flex: 1; }

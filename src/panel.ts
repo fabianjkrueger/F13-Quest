@@ -224,6 +224,9 @@ export function buildPanel(root: HTMLElement, game: Game, serverOnline: boolean,
 }
 
 const RECENT_KEY = "f13quest.recent";
+const AUTO_KEY = "f13quest.autoSummon";
+/** Auto-summon: seconds between monsters. */
+const AUTO_SUMMON = { minGap: 3, maxGap: 6 };
 const RECENT_MAX = 10;
 
 /** Recent summons, newest first. Older saved entries of other categories are dropped. */
@@ -256,7 +259,10 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>,
   card.innerHTML = `
     <div class="summon-head"><h2>Summon a Monster</h2><button type="button" class="zoom-btn">Zoom 4x</button></div>
     <form class="forge big"><input maxlength="80" autocomplete="off" spellcheck="false" placeholder="Type anything, hit Enter" /><button type="submit">Summon!</button></form>
-    <div class="summon-row"><label class="random"><input type="checkbox" checked /> Random size</label></div>
+    <div class="summon-row">
+      <label class="random"><input type="checkbox" checked /> Random size</label>
+      <label class="auto" title="Every few seconds a random already generated monster walks in (no new generation)"><input type="checkbox" /> Auto-summon from cache</label>
+    </div>
     <div class="list"><span class="list-label">Recent</span><div class="chips recent"></div></div>
     <div class="list"><span class="list-label">Ideas</span><div class="chips ideas"></div></div>
     <div class="list"><span class="list-label">Theme</span><div class="chips ideas theme-ideas"></div></div>
@@ -264,6 +270,7 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>,
   const form = card.querySelector("form")!;
   const input = form.querySelector("input")!;
   const randomSize = card.querySelector<HTMLInputElement>(".random input")!;
+  const autoSummon = card.querySelector<HTMLInputElement>(".auto input")!;
   const zoom = card.querySelector<HTMLButtonElement>(".zoom-btn")!;
   const recentEl = card.querySelector<HTMLElement>(".recent")!;
   const ideas = card.querySelector<HTMLElement>(".ideas")!;
@@ -345,13 +352,53 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>,
     parent.appendChild(b);
   };
   for (const word of presets.spawn) ideaButton(word, ideas);
+  let currentTheme = initialTheme;
   const showThemeIdeas = (theme: string) => {
+    currentTheme = theme;
     themeIdeas.replaceChildren();
     for (const word of (presets.theme as Record<string, string[]>)[theme] ?? []) ideaButton(word, themeIdeas);
     markIdeas();
     if (!serverOnline) themeIdeas.querySelectorAll("button").forEach((b) => (b.disabled = true));
   };
   showThemeIdeas(initialTheme);
+
+  // Auto-summon: while on, a random cached monster (Ideas, theme ideas, Recent) walks in every few seconds.
+  let autoTimer = 0;
+  const autoPool = () => {
+    const themeWords = (presets.theme as Record<string, string[]>)[currentTheme] ?? [];
+    const words = [...presets.spawn, ...themeWords, ...recent];
+    return [...new Set(words)].filter((w) => cachedWords.has(w.toLowerCase()));
+  };
+  const scheduleAuto = () => {
+    clearTimeout(autoTimer);
+    if (!autoSummon.checked) return;
+    const delay = AUTO_SUMMON.minGap + Math.random() * (AUTO_SUMMON.maxGap - AUTO_SUMMON.minGap);
+    autoTimer = window.setTimeout(() => {
+      const pool = autoPool();
+      if (pool.length && !document.hidden) {
+        const word = pool[Math.floor(Math.random() * pool.length)]!;
+        loadSprite(word, "spawn", true)
+          .then((sprite) => game.spawnLive(sprite, "enemy", randomSize.checked))
+          .catch(() => console.info(`Cached sprite for "${word}" not available; skipped.`));
+      }
+      scheduleAuto();
+    }, delay * 1000);
+  };
+  try {
+    autoSummon.checked = localStorage.getItem(AUTO_KEY) === "on";
+  } catch {
+    // storage unavailable: off
+  }
+  autoSummon.addEventListener("change", () => {
+    try {
+      localStorage.setItem(AUTO_KEY, autoSummon.checked ? "on" : "off");
+    } catch {
+      // storage unavailable: the choice is not remembered
+    }
+    autoSummon.blur();
+    scheduleAuto();
+  });
+  scheduleAuto();
   window.addEventListener("themechange", (e) => showThemeIdeas((e as CustomEvent<string>).detail));
   renderRecent();
 

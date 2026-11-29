@@ -70,7 +70,16 @@ npm run dev      # server + game, open http://localhost:5173
 | `npm run dev` | API server (port 8787) and Vite (port 5173) |
 | `npm run pregen` | Generate every preset in `config/presets.json`; skips cached ones |
 | `npm test` | Unit tests: SVG normaliser, rule-based agent, input check |
-| `npm run build` | Type check and production build |
+| `npm run build` | Type check, build the game (`dist/`) and compile the server (`build/`) |
+| `npm start` | Production: one server on port 8787 with the game, the API and the Aikido Zen firewall |
+
+## Security
+
+- **Secrets:** API keys live only in `.env` (git-ignored) and on the server; the browser never sees them. The git history contains no keys.
+- **Runtime protection:** `npm start` runs the compiled server under [Aikido Zen](https://github.com/AikidoSec/firewall-node), an in-app firewall that blocks attacks such as injection and path traversal (blocking mode on by default). Zen needs plain Node, so it is not active in `npm run dev`.
+- **Hardening:** strict Content-Security-Policy and related headers, server bound to localhost (set `HOST` to expose it), request size limits, input validation on every route, and per-client rate limits (new F13 generations: 20/min; Gemini decisions: 240/min).
+- **Untrusted SVGs:** every generated SVG is checked (no scripts, event handlers or external references; at most 200 KB) and only ever shown as an `<img>`.
+- **Dependencies:** `npm audit` reports no known vulnerabilities.
 
 ## Using it
 

@@ -1,13 +1,21 @@
 import express, { type Response } from "express";
+import path from "node:path";
 import { normalizeSvg, RejectedSvg } from "../src/normalize.js";
 import { decide, DecideError, type DecideState } from "./decide.js";
 import { deleteCached, getSvg, isCacheKey, listCache, readCached, cacheKey } from "./cache.js";
-import { env } from "./env.js";
+import { env, GAME_ROOT } from "./env.js";
+import { createLimiter, rateLimit, securityHeaders, sendRateLimited } from "./security.js";
 import { EspressoError } from "./espresso.js";
 import { applyTemplate, cleanWord, MAX_WORD_LENGTH } from "./prompts.js";
 
 const app = express();
+app.disable("x-powered-by");
+app.use(securityHeaders);
 app.use(express.json({ limit: "32kb" }));
+// Per-client limits. Cached sprites are cheap, so only new generations are limited strictly.
+app.use("/api", rateLimit(1200, 60_000));
+app.use("/api/decide", rateLimit(240, 60_000));
+const generations = createLimiter(20, 60_000);
 
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true, espresso: Boolean(env.espressoKey), decisions: Boolean(env.geminiKey) });
@@ -30,7 +38,12 @@ app.get("/api/sprite", async (req, res) => {
   try {
     let result = req.query.cachedOnly ? await readCached(cacheKey(prompt)) : null;
     if (req.query.cachedOnly && !result) return sendError(res, 404, "not_cached", "Not in the cache.");
-    result ??= await getSvg(prompt);
+    if (!result) result = await readCached(cacheKey(prompt));
+    if (!result) {
+      const wait = generations.take(req.ip ?? "unknown");
+      if (wait) return sendRateLimited(res, wait);
+      result = await getSvg(prompt);
+    }
     const svg = normalizeSvg(result.svg);
     res.json({ word, key: result.key, svg, ms: result.meta.ms, bytes: result.meta.bytes, cached: result.cached });
   } catch (err) {
@@ -96,6 +109,12 @@ app.delete("/api/cache/:key", async (req, res) => {
   res.status(204).end();
 });
 
-app.listen(env.port, () => {
-  console.log(`API server listening on http://localhost:${env.port}`);
+// Production: serve the built game (npm run build) from the same origin.
+if (env.production) {
+  app.use(express.static(path.join(GAME_ROOT, "dist"), { index: "index.html", dotfiles: "deny" }));
+}
+
+app.listen(env.port, env.host, () => {
+  const where = `http://${env.host === "127.0.0.1" ? "localhost" : env.host}:${env.port}`;
+  console.log(env.production ? `F13 Quest running at ${where}` : `API server listening on ${where}`);
 });

@@ -1,9 +1,19 @@
 import { config } from "dotenv";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-export const GAME_ROOT = path.resolve(here, "..");
+/** Project root: the nearest folder with package.json (works from server/ and from build/server/). */
+function findRoot(start: string): string {
+  let dir = start;
+  while (!existsSync(path.join(dir, "package.json"))) {
+    const up = path.dirname(dir);
+    if (up === dir) return start;
+    dir = up;
+  }
+  return dir;
+}
+export const GAME_ROOT = findRoot(path.dirname(fileURLToPath(import.meta.url)));
 
 // .env in the project root. Existing environment variables are not overwritten.
 config({ path: path.join(GAME_ROOT, ".env"), quiet: true });
@@ -15,4 +25,8 @@ export const env = {
   espressoBaseUrl:
     process.env.ESPRESSO_BASE_URL ?? "https://ls-espresso-openai-yezmxbhcwq-ew.a.run.app/v1",
   port: Number(process.env.PORT ?? 8787),
+  /** Listen on localhost only unless HOST is set (e.g. HOST=0.0.0.0 to expose on the network). */
+  host: process.env.HOST ?? "127.0.0.1",
+  /** In production the server also serves the built game from dist/. */
+  production: process.env.NODE_ENV === "production",
 };

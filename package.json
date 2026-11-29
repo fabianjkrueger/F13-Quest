@@ -7,13 +7,15 @@
     "dev": "concurrently -k -n server,web -c blue,green \"npm:dev:server\" \"npm:dev:web\"",
     "dev:server": "tsx watch server/index.ts",
     "dev:web": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && tsc -p tsconfig.server.json",
     "smoke": "tsx scripts/smoke.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "pregen": "tsx scripts/pregen.ts"
+    "pregen": "tsx scripts/pregen.ts",
+    "start": "NODE_ENV=production AIKIDO_BLOCK=${AIKIDO_BLOCK:-true} node --env-file-if-exists=.env -r @aikidosec/firewall/instrument build/server/index.js"
   },
   "dependencies": {
+    "@aikidosec/firewall": "1.9.1",
     "@fontsource/jacquard-12": "^5.3.0",
     "@fontsource/press-start-2p": "^5.3.0",
     "dotenv": "^18.0.10",

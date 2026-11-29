@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "outDir": "build",
+    "rootDir": ".",
+    "types": ["node"],
+    "lib": ["ES2022"],
+    "sourceMap": false
+  },
+  "include": ["server/**/*.ts", "src/normalize.ts"],
+  "exclude": ["**/*.test.ts"]
+}

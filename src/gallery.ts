@@ -28,6 +28,13 @@ async function render() {
     const img = new Image();
     img.src = `/api/cache/${e.key}.svg`;
     img.alt = e.prompt;
+    // The server refuses SVGs that fail the checks (e.g. over 200 KB); say so instead of a broken image.
+    img.addEventListener("error", () => {
+      const note = document.createElement("div");
+      note.className = "rejected";
+      note.textContent = "Not used: failed the SVG checks (e.g. larger than 200 KB)";
+      img.replaceWith(note);
+    });
     const cap = document.createElement("figcaption");
     const name = document.createElement("strong");
     name.textContent = e.prompt;

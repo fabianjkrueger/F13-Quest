@@ -225,8 +225,6 @@ export function buildPanel(root: HTMLElement, game: Game, serverOnline: boolean,
 
 const RECENT_KEY = "f13quest.recent";
 const AUTO_KEY = "f13quest.autoSummon";
-/** Auto-summon: seconds between monsters. */
-const AUTO_SUMMON = { minGap: 3, maxGap: 6 };
 const RECENT_MAX = 10;
 
 /** Recent summons, newest first. Older saved entries of other categories are dropped. */
@@ -305,6 +303,7 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>,
     recent = [word, ...recent].slice(0, RECENT_MAX);
     writeRecent(recent);
     renderRecent();
+    if (autoSummon.checked) scheduleAuto();
   };
 
   zoom.addEventListener("click", () => {
@@ -365,27 +364,31 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>,
   };
   showThemeIdeas(initialTheme);
 
-  // Auto-summon: while on, a random cached monster (Ideas, theme ideas, Recent) walks in every few seconds.
-  let autoTimer = 0;
-  const autoPool = () => {
+  // Auto-summon: while on, half of the spawner's enemies are random cached F13 monsters
+  // (from Ideas, theme ideas and Recent); the other half stay built-in pixel monsters.
+  const autoWords = () => {
     const themeWords = (presets.theme as Record<string, string[]>)[currentTheme] ?? [];
     const words = [...presets.spawn, ...themeWords, ...recent];
     return [...new Set(words)].filter((w) => cachedWords.has(w.toLowerCase()));
   };
+  let autoSprites: LoadedSprite[] = [];
+  let autoLoad = 0;
   const scheduleAuto = () => {
-    clearTimeout(autoTimer);
-    if (!autoSummon.checked) return;
-    const delay = AUTO_SUMMON.minGap + Math.random() * (AUTO_SUMMON.maxGap - AUTO_SUMMON.minGap);
-    autoTimer = window.setTimeout(() => {
-      const pool = autoPool();
-      if (pool.length && !document.hidden) {
-        const word = pool[Math.floor(Math.random() * pool.length)]!;
-        loadSprite(word, "spawn", true)
-          .then((sprite) => game.spawnLive(sprite, "enemy", randomSize.checked))
-          .catch(() => console.info(`Cached sprite for "${word}" not available; skipped.`));
-      }
-      scheduleAuto();
-    }, delay * 1000);
+    const mine = ++autoLoad;
+    if (!autoSummon.checked) {
+      game.setCachedEnemies(null);
+      return;
+    }
+    // Loads every cached sprite once (no generation), then hands the spawner a picker.
+    void Promise.allSettled(autoWords().map((w) => loadSprite(w, "spawn", true))).then((results) => {
+      if (mine !== autoLoad) return;
+      autoSprites = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+      game.setCachedEnemies(
+        autoSprites.length
+          ? () => ({ sprite: autoSprites[Math.floor(Math.random() * autoSprites.length)]!, randomSize: randomSize.checked })
+          : null,
+      );
+    });
   };
   try {
     autoSummon.checked = localStorage.getItem(AUTO_KEY) === "on";
@@ -402,7 +405,10 @@ function summonCard(game: Game, serverOnline: boolean, cachedWords: Set<string>,
     scheduleAuto();
   });
   scheduleAuto();
-  window.addEventListener("themechange", (e) => showThemeIdeas((e as CustomEvent<string>).detail));
+  window.addEventListener("themechange", (e) => {
+    showThemeIdeas((e as CustomEvent<string>).detail);
+    scheduleAuto();
+  });
   renderRecent();
 
   // The word stays in the field and the field keeps focus, so every Enter summons another one.

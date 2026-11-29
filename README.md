@@ -75,7 +75,7 @@ npm run dev      # server + game, open http://localhost:5173
 ## Using it
 
 - **Header:** Manual / Rules / Gemini, four themes (grass, lava, candy, space), sound, gallery of all generated sprites.
-- **Summon a Monster:** type anything and press Enter; it walks in as an enemy. Each Enter sends another. You can turn on random size or auto-summon from the cache, or zoom in on the last summoned enemy.
+- **Summon a Monster:** type anything and press Enter; it walks in as an enemy. Each Enter sends another. You can turn on random size, or zoom in on the last summoned enemy. With **auto-summon from cache** on, half of all spawned enemies are random cached F13 monsters, the other half built-in pixel ones.
 - **Hat, Weapon, Treasure:** generate items for the knight. Weapon size has a slider, and the reach scales with it. Treasure replaces the coins and also sets the look of the heart pickups.
 
 Short demo:

@@ -107,6 +107,8 @@ function img(src: string, w: number, h: number, className: string, parent?: HTML
 export class Game {
   mode: Mode = "rules";
   agent: Agent = ruleAgent;
+  /** While set, half of the spawner's enemies are cached generated monsters picked by this function. */
+  private cachedEnemies: (() => { sprite: LoadedSprite; randomSize: boolean }) | null = null;
   /** Asks the remote decision model; set by the page when the server offers it. */
   remoteDecide: ((state: AgentState) => Promise<RemoteDecision>) | null = null;
   private remote = { inFlight: false, latency: AGENT.remoteLatency as number, lastMs: 0, prob: 0, calls: 0, fallbacks: 0, note: "" };
@@ -275,6 +277,11 @@ export class Game {
       this.layers.push({ layer, el: e });
     }
     this.world.style.background = skyGradient(theme);
+  }
+
+  /** Mixes cached generated monsters into the spawner's enemies (half of them), or stops with null. */
+  setCachedEnemies(pick: (() => { sprite: LoadedSprite; randomSize: boolean }) | null) {
+    this.cachedEnemies = pick;
   }
 
   /** Sets the visible world width (logical px), e.g. to fill a wide window. */
@@ -539,6 +546,11 @@ export class Game {
 
     if (kind === "platform") return this.spawnPlatform();
     if (kind === "heart") return this.spawnHeart();
+    if (kind === "enemy" && this.cachedEnemies && Math.random() < 0.5) {
+      const { sprite, randomSize } = this.cachedEnemies();
+      this.spawnLive(sprite, "enemy", randomSize);
+      return;
+    }
     const item = pick(this.pool.filter((p) => p.category === kind && p.name !== "heart"));
     if (item.name === "coin") {
       const lift = Math.random() < 0.5 ? 0 : 130;

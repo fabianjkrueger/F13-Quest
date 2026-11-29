@@ -36,7 +36,7 @@ export const PLAYER = {
 
 export const SPAWN = {
   minGap: 0.8,
-  maxGap: 2,
+  maxGap: 1.7,
   /** Relative spawn chances. Hearts (restore one heart) only spawn while the player has lost at least one. */
   weights: { enemy: 0.4, hazard: 0.33, pickup: 0.2, platform: 0.14, heart: 0.07 },
   enemyWalkSpeed: 60,

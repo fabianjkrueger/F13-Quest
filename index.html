@@ -19,10 +19,25 @@
       <span class="server" id="server-status"></span>
       <button type="button" id="say" class="sound-btn" data-voice-trigger hidden title="The knight speaks (Gradium voice)">Say something!</button>
       <button type="button" id="sound" class="sound-btn">Sound on</button>
+      <button type="button" id="login" class="sound-btn" hidden>Log in</button>
       <a class="gallery-link" href="/gallery.html" target="_blank">Gallery</a>
     </header>
     <main class="stage" id="stage"><div id="world"></div></main>
     <footer class="panel" id="panel"></footer>
+    <dialog id="login-dialog" class="card login">
+      <h2>Join the Hall of Fame</h2>
+      <form class="step-1">
+        <label>Knight name <input name="name" maxlength="20" autocomplete="nickname" required /></label>
+        <label>Mobile number <input name="phone" type="tel" placeholder="+49 151 12345678" autocomplete="tel" required /></label>
+        <button type="submit">Send code</button>
+      </form>
+      <form class="step-2" hidden>
+        <label>Code from the SMS <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required /></label>
+        <button type="submit">Verify</button>
+      </form>
+      <p class="login-status"></p>
+      <button type="button" class="close">Close</button>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

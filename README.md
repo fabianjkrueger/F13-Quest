@@ -58,6 +58,7 @@ Fill in `.env`:
 | `ESPRESSO_API_KEY` | generating sprites with F13 Espresso (key valid for 48 h) |
 | `GEMINI_API_KEY` | the Gemini player (Google AI Studio key; the free tier allows 200 requests/min) |
 | `GRADIUM_API_KEY` | the knight's voice (Gradium Text-to-Speech) |
+| `VONAGE_API_KEY`, `VONAGE_API_SECRET` | login with two-factor SMS code and the shared Hall of Fame (Vonage Verify) |
 
 All are optional. Without them, the game runs with built-in sprites and the Rules player. Keys stay on the local server and are never sent to the browser.
 
@@ -79,6 +80,7 @@ npm run dev      # server + game, open http://localhost:5173
 - **Secrets:** API keys live only in `.env` (git-ignored) and on the server; the browser never sees them. The git history contains no keys.
 - **Runtime protection:** `npm start` runs the compiled server under [Aikido Zen](https://github.com/AikidoSec/firewall-node), an in-app firewall that blocks attacks such as injection and path traversal (blocking mode on by default). Zen needs plain Node, so it is not active in `npm run dev`.
 - **Hardening:** strict Content-Security-Policy and related headers, server bound to localhost (set `HOST` to expose it), request size limits, input validation on every route, and per-client rate limits (new F13 generations: 20/min; Gemini decisions: 240/min).
+- **Login:** two-factor verification by SMS (Vonage Verify). Phone numbers are never stored, only a keyed hash; sessions are random tokens in an HttpOnly, SameSite=Strict cookie, stored hashed on the server; code requests are limited to 5 per 15 minutes per client.
 - **Untrusted SVGs:** every generated SVG is checked (no scripts, event handlers or external references; at most 200 KB) and only ever shown as an `<img>`.
 - **Dependencies:** `npm audit` reports no known vulnerabilities.
 
@@ -86,6 +88,7 @@ npm run dev      # server + game, open http://localhost:5173
 
 - **Header:** Manual / Rules / Gemini, four themes (grass, lava, candy, space), sound, gallery of all generated sprites.
 - **Summon a Monster:** type anything and press Enter; it walks in as an enemy. Each Enter sends another. You can turn on random size, or zoom in on the last summoned enemy. With **auto-summon from cache** on, half of all spawned enemies are random cached F13 monsters, the other half built-in pixel ones.
+- **Log in** (header): knight name and mobile number, confirmed with a code sent by SMS (Vonage Verify). Logged-in runs are saved to a shared Hall of Fame, shown on the score screen.
 - **Hat, Weapon, Treasure:** generate items for the knight. Weapon size has a slider, and the reach scales with it. Treasure replaces the coins and also sets the look of the heart pickups.
 
 Short demo:
@@ -117,11 +120,11 @@ docs/     F13 Espresso API reference, original build plan
 
 | Kind | What |
 | --- | --- |
-| External APIs | **F13 Espresso** (text → SVG sprites), **Gemini Decisions API** with `gemini-decision-1` (state → action), **Gradium Text-to-Speech** (the knight's voice) |
+| External APIs | **F13 Espresso** (text → SVG sprites), **Gemini Decisions API** with `gemini-decision-1` (state → action), **Gradium Text-to-Speech** (the knight's voice), **Vonage Verify** (two-factor login by SMS) |
 | Security | **Aikido Zen** (`@aikidosec/firewall`) runtime firewall, strict CSP, rate limits |
 | Client | TypeScript, Vite, DOM and CSS transforms (no game engine), Web Audio API, bundled pixel fonts |
 | Server | Node.js, Express 5, a disk cache for sprites and voice lines |
-| Tooling | Vitest (40 unit tests), tsx, concurrently, dotenv |
+| Tooling | Vitest (44 unit tests), tsx, concurrently, dotenv |
 
 **Technical documentation for evaluation:** [docs/TECHNICAL.md](docs/TECHNICAL.md). It covers the architecture, game model, both agents (including the exact Gemini request and the latency compensation), the sprite and voice pipelines, the full server API, security, configuration, testing and known limitations. The F13 Espresso API reference is in [docs/f13-espresso-api.pdf](docs/f13-espresso-api.pdf).
 
@@ -149,6 +152,13 @@ There are well over a hundred line variants, in `src/lines.ts`. A line doesn't c
 - **API:** REST `POST /api/speech/tts`, WAV output, voice **Jasper** (`A255XGZGUmCRQF3X`, en-GB), called by the server route `/api/voice` so the key stays on the server.
 - **Caching:** each spoken line is stored on disk, so repeated lines cost no extra credits.
 - **Playback:** a line takes about 2 s to generate, then plays in the browser and shows as a caption in the HUD. It follows the Sound on/off switch.
+
+### Vonage
+
+**Vonage Verify (v2)** secures the login for the Hall of Fame with a second factor.
+- **Flow:** a player enters a knight name and a mobile number. The server starts a verification (`POST /v2/verify`, SMS channel, 6-digit code, brand "F13 Quest"), and the player types the code from the SMS, which the server checks (`POST /v2/verify/{request_id}`).
+- **After a correct code:** the player gets a 7-day session, and their runs are saved to the shared leaderboard.
+- **Credentials:** the API key and secret stay on the server (Basic auth). Phone numbers are not stored.
 
 ### Aikido Security
 

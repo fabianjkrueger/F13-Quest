@@ -24,6 +24,11 @@ export const env = {
   geminiKey: process.env.GEMINI_API_KEY ?? "",
   /** Gradium key for spoken lines (Text-to-Speech). */
   gradiumKey: process.env.GRADIUM_API_KEY ?? "",
+  /** Vonage API key and secret for two-factor login (Verify v2, SMS). */
+  vonageKey: process.env.VONAGE_API_KEY ?? "",
+  vonageSecret: process.env.VONAGE_API_SECRET ?? "",
+  /** Verify v2 base URL; only changed for local testing against a stand-in API. */
+  vonageBaseUrl: process.env.VONAGE_BASE_URL ?? "https://api.nexmo.com/v2/verify",
   espressoBaseUrl:
     process.env.ESPRESSO_BASE_URL ?? "https://ls-espresso-openai-yezmxbhcwq-ew.a.run.app/v1",
   port: Number(process.env.PORT ?? 8787),

@@ -119,7 +119,16 @@ The main cause of the gap is reaction delay: an answer arrives 60 to 180 px of m
 - **Request:** `POST /api/voice { text }`. The server calls `POST https://api.gradium.ai/api/speech/tts` with header `x-api-key`, body `{ text, voice_id: "A255XGZGUmCRQF3X" (Jasper, en-GB), output_format: "wav", only_audio: true }`, and caches the WAV in `cache/voice/`.
 - **Autoplay:** browsers block audio before the first click or key press. A blocked line is replayed on the first gesture if it is at most 20 s old. Captions appear only when audio actually plays.
 
-## 6. Server API (this project)
+## 6. Login and Hall of Fame (Vonage Verify)
+
+- **Start:** `POST https://api.nexmo.com/v2/verify/`, Basic auth (`VONAGE_API_KEY:VONAGE_API_SECRET`), body `{ brand: "F13 Quest", workflow: [{ channel: "sms", to }], code_length: 6, channel_timeout: 300 }`. Returns `request_id`.
+- **Check:** `POST https://api.nexmo.com/v2/verify/{request_id}` with `{ code }`. `200 { status: "completed" }` means verified. Errors are RFC 7807 objects; their type (for example `invalid-code` or `expired`) is passed on to the dialog.
+- **Accounts:** the account key is an HMAC-SHA256 of the phone number with a server secret (`data/secret`). The number itself is never stored. The knight name is stored per account.
+- **Sessions:** 32 random bytes in an `HttpOnly`, `SameSite=Strict` cookie (`Secure` over HTTPS), valid 7 days. The server stores only the token's SHA-256.
+- **Storage:** `data/accounts.json` and `data/secret`, git-ignored, file mode 600. At most 500 scores are kept.
+- **Testing:** unit tests stub `fetch` to simulate Vonage's responses. The full flow was checked in Chrome against a local stand-in for the Verify API, using `VONAGE_BASE_URL`, so no real SMS was sent.
+
+## 7. Server API (this project)
 
 | Route | Purpose | Notes |
 | --- | --- | --- |
@@ -127,36 +136,43 @@ The main cause of the gap is reaction delay: an answer arrives 60 to 180 px of m
 | `GET /api/sprite?word=…[&cachedOnly=1]` | Normalized SVG for a word, plus `ms`, `bytes`, `cached` | 400 invalid word, 404 not cached, 422 rejected or not drawable, 429 limit, 502 upstream error |
 | `POST /api/decide` | Body: the `AgentState` from section 3; returns `{ action, probabilities, confidence, ms }` | 400 invalid state, 429 rate limited, 504 timeout |
 | `POST /api/voice` | Body `{ text }` (at most 140 characters); returns `audio/wav` | 400 invalid text, 502 upstream error |
+| `POST /api/auth/start` | Body `{ name, phone }` (E.164); starts a Vonage Verify SMS; returns `{ requestId }` | 400 invalid name or phone, 429 (5 per 15 min), 503 not configured |
+| `POST /api/auth/check` | Body `{ requestId, code }`; on success sets the session cookie and returns `{ name }` | 400 wrong or expired code (Vonage error code passed on) |
+| `GET /api/auth/me` | `{ name }` of the logged-in player | 401 when not logged in |
+| `POST /api/auth/logout` | Ends the session | 204 |
+| `POST /api/scores` | Body `{ score, time, level, player }` (logged in); returns `{ rank, top }` | 401, 400 invalid |
+| `GET /api/scores` | Top 10 of the Hall of Fame | |
 | `GET /api/cache` | List of cached sprites (prompt, time, size) | used by the gallery |
 | `GET /api/cache/:key.svg` | One cached SVG, normalized | served with its own restrictive CSP |
 | `DELETE /api/cache/:key` | Delete a cached sprite | key must be 16 hex characters |
 
-## 7. Security
+## 8. Security
 
 - **Keys:** only in `.env` (git-ignored), read by the server, and never sent to the browser. The git history was scanned: no keys.
 - **Runtime firewall:** **Aikido Zen** (`@aikidosec/firewall` 1.9.1) is preloaded in `npm start`, in blocking mode by default. Zen does not support `tsx`, so it is not active in `npm run dev`.
 - **Headers:** a strict Content-Security-Policy (`default-src 'self'`; images from `self`, `blob:` and `data:`; media from `self` and `blob:`; no objects, no framing), plus `nosniff`, `no-referrer`, COOP, CORP and Permissions-Policy. `X-Powered-By` is disabled.
 - **Network:** the server binds to `127.0.0.1` by default (`HOST` to change it).
-- **Rate limits per client:** all API calls 1200/min; new F13 generations 20/min; decisions 240/min; voice 30/min.
+- **Rate limits per client:** all API calls 1200/min; new F13 generations 20/min; decisions 240/min; voice 30/min; login code requests 5 per 15 min, code checks 15 per 15 min.
+- **Login:** two-factor by SMS (Vonage Verify). See section 6 for how phone numbers and sessions are protected.
 - **Input checks:** JSON bodies are capped at 32 KB. Words are limited to letters, digits and punctuation, 2 to 80 characters. Voice lines are at most 140 characters. Cache keys are validated against `^[0-9a-f]{16}$`.
 - **Dependencies:** `npm audit` reports 0 known vulnerabilities.
 
-## 8. Configuration
+## 9. Configuration
 
 | Where | What |
 | --- | --- |
-| `.env` | `ESPRESSO_API_KEY`, `ESPRESSO_BASE_URL`, `GEMINI_API_KEY`, `GRADIUM_API_KEY`, `AIKIDO_TOKEN` (optional), `PORT`, `HOST` |
+| `.env` | `ESPRESSO_API_KEY`, `ESPRESSO_BASE_URL`, `GEMINI_API_KEY`, `GRADIUM_API_KEY`, `VONAGE_API_KEY`, `VONAGE_API_SECRET`, `AIKIDO_TOKEN` (optional), `PORT`, `HOST` |
 | `src/config.ts` | physics, spawn weights and gaps, difficulty, sizes, agent timing, themes |
 | `config/presets.json` | preset words per card, per theme, and short button labels |
 | `config/prompt.json` | the Espresso prompt template |
 
-## 9. Testing
+## 10. Testing
 
-- **Unit tests:** `npm test` (Vitest), 40 tests covering the SVG normalizer, the rule-based agent and jump windows, input validation, and spoken-line generation.
+- **Unit tests:** `npm test` (Vitest), 44 tests covering the Vonage Verify client and login input checks, the SVG normalizer, the rule-based agent and jump windows, input validation, and spoken-line generation.
 - **End-to-end:** behaviour was checked in Chrome with scripted runs. These covered agent survival, Gemini call rates and fallbacks, spawn ratios, CSP violations in the production build, autoplay handling and visual screenshots. The scripts are not part of the repository.
 - **Smoke test:** `npm run smoke` generates a set of prompts with several templates and writes `out/contact-sheet.html`. It was used to choose the prompt template.
 
-## 10. Tools and libraries
+## 11. Tools and libraries
 
 | Tool | Version | Role |
 | --- | --- | --- |
@@ -172,9 +188,10 @@ The main cause of the gap is reaction delay: an answer arrives 60 to 180 px of m
 | @fontsource/press-start-2p, @fontsource/jacquard-12 | 5 | pixel fonts, bundled locally |
 | Web Audio API | browser | synthesized sound effects |
 
-## 11. Known limitations
+## 12. Known limitations
 
 - **Generated sprites** have a single pose. Motion is whole-sprite only: bob, squash, spin, rotate.
 - **New Espresso prompts** take about 10 to 90 s. Espresso sometimes returns `generation_failed`; the current sprite stays in place and you can retry.
 - **Comparing agents:** the spawn order is random, so single runs are noisy. A fair comparison needs several runs per agent.
 - **Gemini's state** is the single nearest object. It cannot plan for two obstacles in quick succession.
+- **Hall of Fame scores** are computed in the browser and sent by the logged-in player. Login proves who saved a score, not that the score is genuine. A server-side replay check would be needed for that.

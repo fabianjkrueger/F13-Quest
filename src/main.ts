@@ -6,6 +6,7 @@ import { THEMES, WORLD } from "./config";
 import { Game, type Mode, type RemoteDecision } from "./game";
 import { buildPanel } from "./panel";
 import { setMuted, unlockAudio } from "./sound";
+import { setupLogin } from "./login";
 import { heartLostLine, levelLine, milestoneLine, quip } from "./lines";
 import { say } from "./voice";
 
@@ -163,7 +164,9 @@ async function connect() {
       espresso: boolean;
       decisions: boolean;
       voice: boolean;
+      login: boolean;
     };
+    if (health.login) setupLogin(game);
     if (health.decisions) enableGemini();
     if (health.voice) enableVoice();
     const cache = (await (await fetch("/api/cache")).json()) as { prompt: string }[];

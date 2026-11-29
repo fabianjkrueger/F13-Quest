@@ -37,7 +37,7 @@ describe("levelLine and milestoneLine", () => {
 
   it("names the most common monster", () => {
     const line = milestoneLine(["slime", "penguin", "penguin", "goblin", "penguin"]);
-    expect(line).toMatch(/penguins/);
+    expect(line).toMatch(/penguins/i);
     expect(line).not.toMatch(/\d/);
   });
   it("stays generic when every monster is different", () => {

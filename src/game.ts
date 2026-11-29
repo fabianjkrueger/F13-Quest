@@ -153,6 +153,8 @@ export class Game {
   private levelStats: LevelStats = { slain: 0, treasure: 0, hits: 0 };
   /** Called when a run starts (level 1, previous = null) and whenever a new level starts. */
   onLevelStart: ((level: number, previous: LevelStats | null) => void) | null = null;
+  /** Called with the finished run's result when the score screen opens. */
+  onRunEnd: ((entry: { score: number; time: number; level: number; player: "Manual" | "Rules" | "Gemini" }) => void) | null = null;
   /** Called when the knight loses a heart, with the hearts left (0 = the run is over). */
   onHeartLost: ((heartsLeft: number) => void) | null = null;
   /** Called after every 10 monsters slain, with the names of those ten. */
@@ -811,6 +813,19 @@ export class Game {
       <div class="small">${this.stats.defeated} enemies slain · ${this.stats.coins} treasures · ${this.stats.hearts} hearts</div>
       ${rank === 0 && list.length > 1 ? '<div class="best">New best!</div>' : ""}
       <table class="scores">${rows}</table>`;
+    this.onRunEnd?.({ score: entry.score, time: entry.time, level: entry.level, player: entry.player as "Manual" | "Rules" | "Gemini" });
+  }
+
+  /** Adds a Hall of Fame block to the open score screen (text only, no markup from outside). */
+  showHallOfFame(title: string, rows: { name: string; score: number; player: string; me?: boolean }[]) {
+    if (this.overlayEl.hidden) return;
+    const box = el("div", "hall", this.overlayEl);
+    el("div", "hall-title", box).textContent = title;
+    const table = el("table", "scores", box);
+    rows.forEach((r, i) => {
+      const tr = el("tr", r.me ? "me" : "", table);
+      for (const text of [`${i + 1}.`, String(r.score), r.name, r.player]) el("td", "", tr).textContent = text;
+    });
   }
 
   private reset() {

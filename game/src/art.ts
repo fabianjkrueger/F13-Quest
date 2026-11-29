@@ -228,6 +228,7 @@ export interface Art {
   gem: PixelSprite;
   heart: PixelSprite;
   heartEmpty: PixelSprite;
+  heartPickup: PixelSprite;
   slime: PixelSprite;
   goblin: PixelSprite;
   skeleton: PixelSprite;
@@ -246,6 +247,7 @@ export function buildArt(): Art {
     gem: pixelSprite(GEM, PALETTE),
     heart: pixelSprite(HEART, PALETTE, 4),
     heartEmpty: pixelSprite(HEART, EMPTY_HEART_PALETTE, 4),
+    heartPickup: pixelSprite(HEART, PALETTE),
     slime: pixelSprite(SLIME, PALETTE),
     goblin: pixelSprite(GOBLIN, PALETTE),
     skeleton: pixelSprite(SKELETON, PALETTE),

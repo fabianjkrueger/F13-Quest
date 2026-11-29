@@ -51,6 +51,8 @@ interface Entity {
   score: number;
   el: HTMLElement;
   done: boolean;
+  /** Restores a heart when collected. */
+  heal?: boolean;
 }
 
 interface Box {
@@ -196,6 +198,7 @@ export class Game {
       item("boulder", "hazard", art.boulder, 0),
       item("coin", "pickup", art.coin, SCORE.coin),
       item("gem", "pickup", art.gem, SCORE.gem),
+      item("heart", "pickup", art.heartPickup, 0),
     ];
   }
 
@@ -400,7 +403,8 @@ export class Game {
       }
       if (!overlaps(p, b)) continue;
       if (e.category === "pickup") {
-        this.finish(e, "collected", `+${e.score}`);
+        if (e.heal) this.hearts = Math.min(PLAYER.hearts, this.hearts + 1);
+        this.finish(e, "collected", e.heal ? "+1 LIFE" : `+${e.score}`);
       } else if ((e.category === "enemy" || e.category === "hazard") && this.invulnerable <= 0) {
         if (import.meta.env.DEV) {
           console.debug(`hit: ${e.category} ${Math.round(e.w)}x${Math.round(e.h)}${e.el.classList.contains("live") ? " live" : ""}, py=${Math.round(this.py)}, attack=${this.attackT >= 0}, action=${this.lastAction}`);
@@ -429,12 +433,14 @@ export class Game {
       ["hazard", w.hazard],
       ["pickup", w.pickup * pickupFactor],
       ["platform", w.platform * pickupFactor],
+      ["heart", this.hearts < PLAYER.hearts ? w.heart : 0],
     ] as const;
     let r = Math.random() * weights.reduce((sum, [, x]) => sum + x, 0);
     const kind = weights.find(([, x]) => (r -= x) < 0)?.[0] ?? "enemy";
 
     if (kind === "platform") return this.spawnPlatform();
-    const item = pick(this.pool.filter((p) => p.category === kind));
+    if (kind === "heart") return this.spawn(this.pool.find((p) => p.name === "heart")!, pick([0, 60, 120]));
+    const item = pick(this.pool.filter((p) => p.category === kind && p.name !== "heart"));
     if (item.name === "coin") {
       const lift = Math.random() < 0.5 ? 0 : 130;
       for (let i = 0; i < 3; i++) this.spawn(item, lift, i * 70);
@@ -484,6 +490,7 @@ export class Game {
       walk: item.category === "enemy" ? this.walkSpeed() : 0,
       speed: 1,
       score: item.score,
+      heal: item.name === "heart",
       el: wrap,
       done: false,
     });
@@ -577,7 +584,7 @@ export class Game {
     e.done = true;
     this.bonus += e.score;
     e.el.classList.add(how);
-    const pop = el("div", "pop", this.entitiesEl);
+    const pop = el("div", e.heal ? "pop heal" : "pop", this.entitiesEl);
     pop.textContent = label;
     pop.style.transform = `translate(${e.x + e.w / 2}px, ${e.y}px)`;
     setTimeout(() => {

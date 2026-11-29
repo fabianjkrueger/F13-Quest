@@ -16,7 +16,7 @@ cp .env.example .env   # set ESPRESSO_API_KEY (the repo-root .env is also read)
 - Floating platforms (one-way: land on them from above) carry coins, sometimes with a hazard underneath.
 - Every 30 seconds the level goes up: shorter gaps between objects, fewer pickups, faster enemies.
 - **Manual** mode: Space or Up to jump, J or Right Ctrl to attack.
-- Three hearts. Touching an enemy or hazard costs one. Coins and gems give score; defeating an enemy gives 100.
+- Three hearts. Touching an enemy or hazard costs one. A floating heart, which appears only after a heart is lost, restores one. Coins and gems give score; defeating an enemy gives 100.
 
 Code layout (`src/`): `config.ts` (all tunable numbers and the theme palette), `pixelart.ts` (rows-of-characters to sprite), `art.ts` (built-in sprites), `backdrop.ts` (parallax layers and ground), `agent.ts` (decision model interface and rule-based agent), `game.ts` (loop, physics, spawner, rendering), `main.ts` (page wiring).
 

@@ -156,3 +156,7 @@ We used [Aikido](https://www.aikido.dev/) to secure the server that holds the AP
 
 - **Aikido Zen** (`@aikidosec/firewall` 1.9.1, pinned) is an in-app firewall that runs in the production server (`npm start`). It is preloaded before any other code and watches the server's requests and file and network access, blocking attacks such as injection and path traversal. Blocking mode is on by default; set `AIKIDO_TOKEN` to report events to an Aikido dashboard.
 - Alongside Zen, we hardened the server and checked the result: security headers with a strict Content-Security-Policy, localhost-only binding, input validation, per-client rate limits, `npm audit` with no known vulnerabilities, and a scan of the git history for leaked keys.
+
+## License
+
+[MIT](LICENSE). Generated sprites and voice lines in the local cache are not part of the repository.

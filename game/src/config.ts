@@ -142,8 +142,8 @@ export const SLOTS = {
  * (0.5x to 3x) when "random size" is on, then clamped to the category's limits.
  */
 export const LIVE = {
-  sizeFactor: { min: 0.5, max: 5 },
-  enemy: { base: 90, minH: 40, maxH: 520, maxW: 700 },
+  sizeFactor: { min: 0.5, max: 3.5 },
+  enemy: { base: 90, minH: 40, maxH: 340, maxW: 480 },
   hazard: { base: 70, minH: 30, maxH: 150, maxW: 120 },
   pickup: { base: 56, minH: 40, maxH: 100, maxW: 100 },
   scenery: { base: 160, minH: 60, maxH: 480, maxW: 640 },

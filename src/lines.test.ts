@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { milestoneLine, plural, shortName } from "./lines";
+import { levelLine, milestoneLine, plural, shortName } from "./lines";
 
 describe("shortName", () => {
   it("uses the preset label", () => {
@@ -23,15 +23,24 @@ describe("plural", () => {
     expect(plural("ghost")).toBe("ghosts");
     expect(plural("candy")).toBe("candies");
     expect(plural("döner kebab")).toBe("döner kebabs");
+    expect(plural("volcano")).toBe("volcanoes");
   });
 });
 
-describe("milestoneLine", () => {
+describe("levelLine and milestoneLine", () => {
+  it("never says how many monsters were slain", () => {
+    for (let i = 0; i < 50; i++) {
+      expect(levelLine(3, { slain: 17, treasure: 4, hits: 0 })).not.toMatch(/17/);
+      expect(milestoneLine(Array(10).fill("penguin"))).not.toMatch(/\d/);
+    }
+  });
+
   it("names the most common monster", () => {
-    const line = milestoneLine(10, ["slime", "penguin", "penguin", "goblin", "penguin"]);
-    expect(line).toMatch(/^10 monsters slain, mostly penguins! /);
+    const line = milestoneLine(["slime", "penguin", "penguin", "goblin", "penguin"]);
+    expect(line).toMatch(/penguins/);
+    expect(line).not.toMatch(/\d/);
   });
   it("stays generic when every monster is different", () => {
-    expect(milestoneLine(20, ["slime", "goblin", "ghost"])).toMatch(/^20 monsters slain! /);
+    expect(milestoneLine(["slime", "goblin", "ghost"])).not.toMatch(/slime|goblin|ghost/);
   });
 });

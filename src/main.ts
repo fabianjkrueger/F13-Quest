@@ -125,7 +125,7 @@ for (const ev of ["pointerdown", "keydown"]) window.addEventListener(ev, unlockA
 function enableVoice() {
   const show = (text: string) => game.showStat(`Gradium: "${text}"`);
   game.onLevelStart = (level, previous) => void say(levelLine(level, previous), show);
-  game.onSlainMilestone = (slain, names) => void say(milestoneLine(slain, names), show, true);
+  game.onSlainMilestone = (names) => void say(milestoneLine(names), show, true);
   const sayBtn = document.querySelector<HTMLButtonElement>("#say")!;
   sayBtn.hidden = false;
   sayBtn.addEventListener("click", () => {

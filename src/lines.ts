@@ -10,15 +10,15 @@ export function levelLine(level: number, previous: LevelStats | null): string {
   const { slain, treasure, hits } = previous;
   const verdict =
     hits === 0 && slain > 0
-      ? `${slain} ${slain === 1 ? "monster" : "monsters"} down, not a scratch!`
+      ? pick(["Flawless, not a scratch!", "A clean sweep!", "Not a scratch on me!"])
       : hits === 0
         ? "Not a scratch!"
         : hits >= 2
-          ? "Ouch, that hurt. Careful now."
+          ? pick(["Ouch, that hurt. Careful now.", "Bruised, but still standing.", "That one stung."])
           : slain >= 3
-            ? `${slain} monsters down. Nice work.`
+            ? pick(["The monsters are piling up.", "Nice work out there.", "My blade is warming up."])
             : treasure >= 5
-              ? "Nice loot!"
+              ? pick(["Nice loot!", "My pockets are getting heavy!"])
               : "Still standing.";
   return `Level ${level}! ${verdict} ${pick(["Let's go!", "Keep it up!", "Onward!"])}`;
 }
@@ -30,7 +30,7 @@ export function quip(s: { level: number; score: number; hearts: number; slain: n
     "Bring it on!",
     "Is that all you've got?",
     s.hearts === 1 ? "One heart left. Stay sharp!" : `${s.hearts} hearts and still standing!`,
-    s.slain > 0 ? `${s.slain} ${s.slain === 1 ? "monster" : "monsters"} down so far.` : "No monsters slain yet. Where are they?",
+    s.slain > 0 ? "Monsters keep falling to my blade." : "No monsters slain yet. Where are they?",
     s.treasure > 0 ? `${s.treasure} treasures in my pocket!` : "My pockets are empty!",
     `Level ${s.level}, and I'm just warming up.`,
     `Score ${s.score}. Not bad, right?`,
@@ -61,19 +61,39 @@ export function shortName(word: string): string {
 /** English plural of the last word ("penguin" -> "penguins", "candy" -> "candies"). */
 export function plural(name: string): string {
   if (/[^aeiou]y$/i.test(name)) return name.slice(0, -1) + "ies";
-  if (/(s|x|z|ch|sh)$/i.test(name)) return name + "es";
+  if (/(s|x|z|ch|sh)$/i.test(name) || /(volcano|potato|tomato|hero|echo)$/i.test(name)) return name + "es";
   return name + "s";
 }
 
-/** The line at every 10th monster slain, naming the most common monster of the wave. */
-export function milestoneLine(slain: number, names: string[]): string {
+/**
+ * The line after every 10 monsters slain, naming the most common monster among those ten
+ * (each group of ten is judged on its own). No numbers are said.
+ */
+export function milestoneLine(names: string[]): string {
   const counts = new Map<string, number>();
   for (const n of names) counts.set(n, (counts.get(n) ?? 0) + 1);
   // Most frequent; on a tie the most recently slain wins.
   let top = "";
   let best = 0;
   for (const n of [...names].reverse()) if ((counts.get(n) ?? 0) > best) [top, best] = [n, counts.get(n)!];
-  const closer = pick(["Who's next?", "Keep them coming!", "Unstoppable!", "For glory!"]);
-  if (best < 2) return `${slain} monsters slain! ${closer}`;
-  return `${slain} monsters slain, mostly ${plural(shortName(top))}! ${closer}`;
+  // Sometimes a short closer follows, sometimes the line stands alone.
+  const closer = Math.random() < 0.4 ? ` ${pick(["Who's next?", "Keep them coming!", "Unstoppable!", "For glory!", "Next!"])}` : "";
+  if (best < 2) {
+    return pick(["What a brawl!", "That was a fine scuffle!", "Who wants more?", "A colourful crowd, all gone!"]) + closer;
+  }
+  const them = plural(shortName(top));
+  return (
+    pick([
+      `Take that, ${them}!`,
+      `Who keeps sending all these ${them}?`,
+      `Run, ${them}, run!`,
+      `The ${them} never learn!`,
+      `Back where you came from, ${them}!`,
+      `${them[0]!.toUpperCase()}${them.slice(1)}? Easy prey.`,
+      `Bring more ${them}, I'm not tired yet!`,
+      `I'll never look at ${them} the same way again.`,
+      `Another heap of ${them}. Next!`,
+      `So many ${them}, so little time!`,
+    ]) + (closer.includes("Next") ? "" : closer)
+  );
 }

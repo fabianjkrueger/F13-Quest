@@ -153,9 +153,9 @@ export class Game {
   private levelStats: LevelStats = { slain: 0, treasure: 0, hits: 0 };
   /** Called when a run starts (level 1, previous = null) and whenever a new level starts. */
   onLevelStart: ((level: number, previous: LevelStats | null) => void) | null = null;
-  /** Called at every 10th monster slain in a run (10, 20, 30, ...). */
-  onSlainMilestone: ((slain: number, names: string[]) => void) | null = null;
-  /** Names of the monsters slain since the last milestone. */
+  /** Called after every 10 monsters slain, with the names of those ten. */
+  onSlainMilestone: ((names: string[]) => void) | null = null;
+  /** Names of the monsters slain since the last milestone; emptied after every 10 (one bucket per ten). */
   private wave: string[] = [];
   private best = 0;
   private hearts: number = PLAYER.hearts;
@@ -736,7 +736,7 @@ export class Game {
       this.stats.defeated++;
       this.wave.push(e.name ?? "monster");
       if (this.stats.defeated % 10 === 0) {
-        this.onSlainMilestone?.(this.stats.defeated, this.wave);
+        this.onSlainMilestone?.(this.wave);
         this.wave = [];
       }
     }

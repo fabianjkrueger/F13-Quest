@@ -2,7 +2,7 @@
 
 **A small testbed for one question: can a general-purpose decision model, given only a text description of the situation, control a real-time game agent as well as a hand-written rule set?**
 
-F13 Quest is a jump 'n' run game with two interchangeable agents. A rule-based **baseline** and **Gemini Decision 1**, Google's decision model, play it in separate runs, one after the other, in the same environment. You can switch the agent at any time, or take the controls yourself. Every object the agents face, from monsters to hats to treasure, is generated from text with **F13 Espresso**. The knight talks, too: with **Gradium** voice, he cheers at every start and comments on each level.
+F13 Quest is a jump 'n' run game with two interchangeable agents. A rule-based **baseline** and **Gemini Decision 1**, Google's decision model, play it in separate runs, one after the other, in the same environment. You can switch the agent at any time, or take the controls yourself. Every object the agents face, from monsters to hats to treasure, is generated from text with **F13 Espresso**. The knight talks, too: with **Gradium** voice, he cheers at every start, comments on each level, and speaks on demand with the "Say something!" button.
 
 ## Setup
 

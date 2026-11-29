@@ -6,7 +6,7 @@ import { THEMES, WORLD } from "./config";
 import { Game, type Mode, type RemoteDecision } from "./game";
 import { buildPanel } from "./panel";
 import { setMuted, unlockAudio } from "./sound";
-import { levelLine, say } from "./voice";
+import { levelLine, quip, say } from "./voice";
 
 const stage = document.querySelector<HTMLElement>("#stage")!;
 const world = document.querySelector<HTMLElement>("#world")!;
@@ -124,6 +124,12 @@ for (const ev of ["pointerdown", "keydown"]) window.addEventListener(ev, unlockA
 function enableVoice() {
   const show = (text: string) => game.showStat(`Gradium: "${text}"`);
   game.onLevelStart = (level, previous) => void say(levelLine(level, previous), show);
+  const sayBtn = document.querySelector<HTMLButtonElement>("#say")!;
+  sayBtn.hidden = false;
+  sayBtn.addEventListener("click", () => {
+    sayBtn.blur();
+    void say(quip(game.snapshot()), show);
+  });
   // Greet the run that is already under way (audio plays once the page has had a click or key press).
   void say(levelLine(1, null), show);
 }

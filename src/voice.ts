@@ -26,6 +26,21 @@ export function levelLine(level: number, previous: LevelStats | null): string {
   return `Level ${level}! ${verdict} ${pick(["Let's go!", "Keep it up!", "Onward!"])}`;
 }
 
+/** A short comment on the current run, for the "Say something!" button. */
+export function quip(s: { level: number; score: number; hearts: number; slain: number; treasure: number }): string {
+  const options = [
+    "For glory!",
+    "Bring it on!",
+    "Is that all you've got?",
+    s.hearts === 1 ? "One heart left. Stay sharp!" : `${s.hearts} hearts and still standing!`,
+    s.slain > 0 ? `${s.slain} ${s.slain === 1 ? "monster" : "monsters"} down so far.` : "No monsters slain yet. Where are they?",
+    s.treasure > 0 ? `${s.treasure} treasures in my pocket!` : "My pockets are empty!",
+    `Level ${s.level}, and I'm just warming up.`,
+    `Score ${s.score}. Not bad, right?`,
+  ];
+  return pick(options);
+}
+
 let playing = false;
 /** A line the browser refused to play (no click or key press yet); retried on the first one. */
 let blocked: { audio: HTMLAudioElement; url: string; text: string; at: number; onShow?: (text: string) => void } | null = null;
@@ -49,11 +64,13 @@ async function playLine(audio: HTMLAudioElement, url: string, text: string, onSh
 }
 
 /** Plays a line that was blocked before the first user gesture, if it is still recent. */
-function retryBlocked() {
+function retryBlocked(e: Event) {
   const b = blocked;
   blocked = null;
   if (!b) return;
-  if (isMuted() || Date.now() - b.at > BLOCKED_MAX_AGE_MS || playing) {
+  // A click on "Say something!" asks for a new line, so the waiting one is dropped.
+  const onSayButton = e.target instanceof Element && e.target.closest("[data-voice-trigger]") !== null;
+  if (onSayButton || isMuted() || Date.now() - b.at > BLOCKED_MAX_AGE_MS || playing) {
     URL.revokeObjectURL(b.url);
     return;
   }

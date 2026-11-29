@@ -419,3 +419,4 @@ body.gallery-page { overflow: auto; }
 .overlay .scores td:nth-child(3) { text-align: left; }
 .overlay .scores tr.me { color: var(--gold); }
 .tile .rejected { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 12px; font-size: 9px; border: 3px dashed #c47e5a; color: #8a4a2a; }
+@media (max-width: 1500px) { .bar .hint { display: none; } }

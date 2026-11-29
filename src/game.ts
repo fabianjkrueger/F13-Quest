@@ -290,6 +290,11 @@ export class Game {
     this.world.style.background = skyGradient(theme);
   }
 
+  /** Current run at a glance (for spoken comments). */
+  snapshot() {
+    return { level: this.level, score: this.score(), hearts: this.hearts, slain: this.stats.defeated, treasure: this.stats.coins };
+  }
+
   /** Mixes cached generated monsters into the spawner's enemies (half of them), or stops with null. */
   setCachedEnemies(pick: (() => { sprite: LoadedSprite; randomSize: boolean }) | null) {
     this.cachedEnemies = pick;
